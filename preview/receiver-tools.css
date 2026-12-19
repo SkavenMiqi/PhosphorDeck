@@ -1,0 +1,5 @@
+.player-module>.preset.full-function-bank{justify-content:space-between;gap:6px!important}
+.full-function-bank .key{flex:0 0 auto;min-height:42px!important;height:42px!important}
+.signal-list{display:grid;grid-template-columns:95px minmax(0,1fr);gap:12px;margin:22px 0;font-size:12px;line-height:1.7}.signal-list dt{color:#75c9da}.signal-list dd{margin:0;color:#d0dedb;overflow-wrap:anywhere}
+.display-dim main>.top,.display-dim .body>#screen,.display-dim .navigation{filter:brightness(.58) saturate(.85)}
+@media(max-width:520px){.full-function-bank .key{min-height:39px!important;height:39px!important}.player-module>.preset.full-function-bank{gap:5px!important}.signal-list{grid-template-columns:76px minmax(0,1fr);gap:10px;font-size:11px}}

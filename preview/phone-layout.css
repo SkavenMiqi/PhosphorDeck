@@ -1,0 +1,8 @@
+/* Track numbers and legends occupy separate normal-flow rows at every width. */
+.bottom-presets.track-presets>.key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:44px;min-height:44px;padding:4px 2px 6px;line-height:1}
+.bottom-presets.track-presets .disc-number{position:static;transform:none!important;font-size:14px;line-height:16px}
+.bottom-presets.track-presets .cap-legend{position:static;display:block;transform:none;font-size:7px;line-height:9px;letter-spacing:.4px;white-space:nowrap}
+@media(max-width:520px){
+ .bottom-presets.track-presets>.key{height:39px;min-height:39px;gap:3px;padding:3px 1px 5px}.bottom-presets.track-presets .disc-number{font-size:12px;line-height:14px}.bottom-presets.track-presets .cap-legend{font-size:6px;line-height:8px}
+ .playlist-row{width:100%;text-align:left}.playlist-row small{white-space:nowrap;font:10px Consolas}
+}

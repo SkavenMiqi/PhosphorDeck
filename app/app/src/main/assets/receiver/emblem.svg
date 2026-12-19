@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#edf3ec"/><stop offset=".22" stop-color="#a8b6bc"/>
+      <stop offset=".48" stop-color="#526879"/><stop offset=".55" stop-color="#d2dfe2"/>
+      <stop offset="1" stop-color="#718995"/>
+    </linearGradient>
+  </defs>
+  <!-- Two interlocking tape-path chevrons, cut from a single metal plate. -->
+  <path d="M13 17h29l9 9-9 9H27l-6-6h18l3-3-3-3H19z" fill="#000" transform="translate(0 2)"/>
+  <path d="M51 47H22l-9-9 9-9h15l6 6H25l-3 3 3 3h20z" fill="#000" transform="translate(0 2)"/>
+  <path d="M13 17h29l9 9-9 9H27l-6-6h18l3-3-3-3H19z" fill="url(#metal)"/>
+  <path d="M51 47H22l-9-9 9-9h15l6 6H25l-3 3 3 3h20z" fill="url(#metal)"/>
+  <path d="M13 17h29l9 9" fill="none" stroke="#f1f6ef" stroke-opacity=".65" stroke-width=".7"/>
+  <path d="M51 47H22l-9-9" fill="none" stroke="#09131d" stroke-width=".8"/>
+  <path d="M15 10h9" stroke="#ff8a27" stroke-width="2"/>
+  <path d="M40 54h9" stroke="#45cadb" stroke-width="2"/>
+</svg>

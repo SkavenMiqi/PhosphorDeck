@@ -1,0 +1,6 @@
+.tools/
+.cache/
+artifacts/
+app/local.properties
+desktop/node_modules/
+/references/*/

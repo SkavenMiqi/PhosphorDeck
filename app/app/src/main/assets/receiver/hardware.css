@@ -1,0 +1,36 @@
+/* Late-1990s hardware: neutral chassis, independently coloured instruments. */
+:root{--case:#0c0d0e;--plate:#191b1d;--print:#c6c9c7;--quiet:#919591;--edge:#5b5e5e;--orange:#ff6b08;--cyan:#00efc4;--blue:#32c9f2;--green:#1bd76c;--red:#ff4624;--display:#020908}
+.top{background:#1b1d1e}.body{background:#000}.channel,.bus{background:#080a0a}
+.player-module{background:linear-gradient(100deg,#141617,var(--case));border-color:var(--edge);padding-top:19px}
+.module-title{color:var(--orange);letter-spacing:.4px;font-size:11px}
+.player-module>div:nth-child(2){letter-spacing:.3px;font-size:19px!important;margin-bottom:15px!important}
+.online{border-color:#124653;background:#020708}.online .blue{color:var(--blue);letter-spacing:.2px}.online .muted{color:var(--quiet)}
+.glass{background:var(--display);border-color:#29302f #464d4a #626762 #252c2a;box-shadow:0 0 0 1px #000,inset 0 2px 8px #000}
+.glass:after{background:linear-gradient(125deg,#a1d3db06,transparent 40%);box-shadow:inset 0 1px #6a8d8315}
+.glass>.caption{color:var(--cyan);letter-spacing:.4px}
+.track-name{color:var(--cyan);font-size:23px;letter-spacing:.5px;text-shadow:none;margin-top:17px}
+.track-artist{color:#a2b2ad;font-size:11px;letter-spacing:.1px}
+.readout{border-color:#253331}.digits{color:var(--orange);text-shadow:0 0 4px #ff650020;font-size:44px}
+.small-digits{color:var(--blue);letter-spacing:.4px;font-size:11px}
+.scale{color:#8fa9a0;border-color:#243731;font-size:9px}.source-row{color:var(--blue);font-size:9px;letter-spacing:.2px}
+.spectrum{filter:none}.progress i{background:#07392f}.progress i.on{background:var(--cyan)}
+.slider{accent-color:var(--orange);opacity:1}
+.key{background:linear-gradient(#2b2e30,#1a1d1e);border-color:#707576 #53595a #272b2d #5d6263;color:var(--print);letter-spacing:.2px;box-shadow:inset 0 1px #aeb5b518,inset 0 -1px #07090a,0 2px 1px #0008}
+.key:hover{background:linear-gradient(#34383a,#222729);color:#f0f0e9}.key:active{background:#121719}
+.controls .play{color:var(--orange);background:linear-gradient(#343331,#22211f);border-top-color:#8c8881;letter-spacing:.5px}
+.controls .key:not(.play){color:var(--print)}
+.knobrow{border-color:#343838}.knob{background:radial-gradient(circle at 36% 28%,#3b3e3e,#1b1e1f 65%,#111415);border-color:#343839;outline-color:#6b7070;box-shadow:inset 1px 1px 2px #afb4b440,inset -2px -2px 5px #000,0 0 0 4px #0a0d0e,0 0 0 5px #43494a,1px 5px 7px #0009}
+.vol-label{color:var(--quiet);letter-spacing:.8px}.vol-label strong{color:var(--orange)}
+.knobrow .caption{color:var(--print);letter-spacing:.4px}.knobrow .key{color:var(--blue)}
+.preset button{color:var(--quiet);letter-spacing:.2px}.preset .active{color:var(--orange)}
+.navigation{border-color:#373c3d}.navigation .key{color:var(--blue);letter-spacing:.3px}.navigation .active{color:var(--blue);border-bottom-color:var(--blue);background:linear-gradient(#252f34,#151e22)}
+.title .orange{color:var(--orange)}.title small{color:var(--cyan)}
+.search{background:#060809;color:var(--print);letter-spacing:.2px;box-shadow:inset 0 -1px #2e3637}.search::placeholder{color:#858c89}
+.filters button{color:var(--print);background:var(--plate);border-color:#343839;letter-spacing:.2px}.filters button.active{color:var(--cyan);background:#10211d;border-bottom-color:var(--cyan)}
+.album{background:var(--plate)}.album:hover{background:#222729;border-color:#858d8d}.album .label{color:var(--print)}.album .artist{color:var(--cyan)}.album .year{color:var(--quiet);border-color:#3c4141;letter-spacing:.2px}
+.sleeve{filter:none}.track{background:#0c0f10}.track:hover{background:#171d1f}.tracknum{color:var(--orange)}.track small{color:#9aa6a1}.track>.caption{color:var(--cyan)}
+.mini{background:#090f10;border-left-color:var(--blue)}.mini .caption{color:var(--blue);letter-spacing:.3px}.mini .info div{color:var(--print)}.mini .key{color:var(--orange)}
+.note{color:#929892;letter-spacing:0;padding-top:15px}.bus .line{font-family:Consolas,monospace}.bus .line span{white-space:nowrap}.bus .segments i{background:#17302a}.bus .segments i.active{background:var(--cyan)}
+.bus .line .signal{color:var(--blue)}.bus .line .running{color:var(--green)}.bus .line .idle{color:var(--orange)}
+.channel .line .orange{color:var(--orange)}.channel .line .blue{color:var(--blue)}
+.empty-source{color:var(--quiet);line-height:1.6;font-size:11px;margin-top:10px}

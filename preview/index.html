@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>黑钛音乐</title>
+<link rel="stylesheet" href="refinement.css" media="not all" id="finish-style">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#000;color:#c9cecc;font-family:'Segoe UI','Microsoft Yahei',sans-serif;font-weight:300}button,input{font:inherit}button{cursor:pointer;border-radius:1px}main{max-width:600px;margin:auto;background:#000;min-height:100vh}.top{display:grid;grid-template-columns:1fr 70px 1fr;gap:12px;background:#1c1e1e;border-bottom:2px solid #424647;padding:5px 9px;align-items:center}.frame{border:3px solid #55595a;box-shadow:inset 1px 1px #9995;background:#0c0d0d}.channel,.bus{height:65px;padding:7px 5px;min-width:0;font-size:10px}.channel .line,.bus .line{display:flex;justify-content:space-between;gap:4px}.orange{color:#ff6500}.cyan{color:#00ffcc}.blue{color:#33ccff}.muted{color:#686e6c}.caption{font-size:10px}.channel-name{font-size:12px;margin:5px 0 6px;white-space:nowrap}.segments{display:flex;gap:4px;height:8px}.segments i{flex:1;background:#1b1e1e}.segments i.on{background:#00e9c2}.segments i.orange{background:#ff6500}.logo{margin:auto;width:54px;height:54px;border:1px solid #384247;outline:2px solid #090d10;outline-offset:3px;background:#040a0b;padding:7px;position:relative}.logo b{font:bold 31px monospace;color:#ffaa1b;border-left:6px solid #2bcdde;line-height:35px;padding-left:3px}.logo:after{content:'';position:absolute;width:5px;height:2px;background:#00dd97;bottom:4px;right:4px}.busbar{height:5px;width:24px;background:#36c6ef;display:inline-block;margin:0 5px}.bus .line{margin:6px 0;font-size:9px}.bus .segments{border:2px solid #303535;height:12px;padding:2px;gap:3px}.body{padding:10px}.online{border:3px solid #004756;background:#020808;padding:8px;font-size:14px;display:flex;gap:12px;align-items:center}.online:before{content:'';width:15px;height:5px;background:#0d7893}.title{display:flex;justify-content:space-between;align-items:center;margin:16px 1px;font-size:18px}.title small{font-size:13px}.search{width:100%;border:0;background:#040707;color:#c9cecc;padding:17px 13px;outline:0;font-size:17px;margin:0 0 10px}.filters{display:flex;gap:4px;margin-bottom:10px}.filters button{flex:1;background:#1c1e1e;border:0;color:#9da5a1;padding:13px 0;font-size:14px}.filters button.active{color:#00ffcc;border-bottom:2px solid #00ffcc}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.album{background:#1c1e1e;padding:5px;text-align:left;cursor:pointer;min-width:0}.sleeve{aspect-ratio:1;position:relative;background:var(--art);display:flex;align-items:center;justify-content:center;margin:0 6px 7px;overflow:hidden}.sleeve .name{font:21px Georgia,serif;text-align:center;padding:5px;position:relative;color:#e2dfd4}.sleeve:before{content:'';position:absolute;width:73%;height:73%;border-radius:50%;border:1px solid #ffffff38;box-shadow:0 0 0 10px #ffffff06,0 0 0 20px #ffffff04}.album .label{font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.album .artist{font-size:11px;color:#00ffcc;margin-top:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.album .year{font-size:9px;color:#6b726e;margin-top:5px}.navigation{display:flex;gap:5px;margin-top:12px}.key{background:#1b1e1e;color:#b7bdb9;border:2px solid #535959;box-shadow:inset 1px 1px #a1aaaa33,inset -2px -2px #000;padding:12px 8px;min-height:47px}.key:active{box-shadow:inset 2px 2px #000;color:#ff6500}.navigation .key{flex:1}.key.active{color:#ff6500;border-color:#737776}.module-title{font-size:13px;color:#ff6500;margin-bottom:5px}.player-module{padding:14px;margin-top:10px}.glass{background:#020909;border:3px solid #262e2e;box-shadow:inset 2px 2px #000;padding:12px}.track-name{font-size:21px;color:#00ffcc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:10px 0 5px}.track-artist{font-size:12px;color:#697f77}.readout{display:flex;justify-content:space-between;align-items:end;margin-top:16px}.digits{font:39px 'Courier New',monospace;color:#ff6500;letter-spacing:3px}.small-digits{font:13px monospace;color:#00d7b2}.spectrum{height:180px;width:100%;display:block;margin-top:16px;image-rendering:pixelated}.scale{display:flex;justify-content:space-between;font:9px monospace;color:#638078;margin-top:7px}.progress{display:flex;gap:3px;margin-top:16px;height:8px}.progress i{flex:1;background:#003f36}.progress i.on{background:#00eac0}.controls{display:flex;gap:7px;margin-top:14px}.controls .key{flex:1;font-size:16px}.controls .play{flex:2;color:#ff6500}.source-row{display:flex;justify-content:space-between;margin-top:14px;font:11px monospace;color:#59796e}.knobrow{display:flex;align-items:center;justify-content:space-between;padding:15px 4px 3px}.knob{width:76px;height:76px;border-radius:50%;border:7px solid #353a3b;outline:2px solid #111;background:#141819;box-shadow:inset 1px 1px #818788,0 0 0 5px #222829;position:relative;cursor:pointer}.knob:before{content:'';width:3px;height:16px;background:#ff6500;position:absolute;top:1px;left:30px}.volume{display:flex;align-items:center;gap:17px}.vol-label{font-size:11px;color:#838c88}.vol-label strong{display:block;color:#00ffcc;font:23px monospace;margin-top:5px}.preset{display:flex;gap:4px;margin-top:18px}.preset button{flex:1;padding:10px 0;min-height:40px;font-size:11px}.track{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:#0c0d0d;color:#c9cecc;margin-bottom:7px;padding:12px 9px}.track .info{flex:1;min-width:0}.track .info b{font-weight:300;font-size:15px}.track small{display:block;color:#687b73;font-size:11px;margin-top:5px}.tracknum{font:14px monospace;color:#00ffcc}.mini{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px}.mini .info{flex:1;cursor:pointer;overflow:hidden}.mini .info div{margin-top:5px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.mini .key{padding:7px 13px;min-height:38px}.back{background:none;border:0;color:#00ffcc;font-size:13px}.note{font-size:11px;color:#565e5a;text-align:center;padding:16px 10px;line-height:1.7}.player-note{font-size:10px;color:#56675e;margin-top:12px}.slider{width:100%;accent-color:#00ddba;height:16px;margin-top:10px}@media(min-width:700px){main{margin:24px auto;border:1px solid #292d2c}.top{grid-template-columns:1fr 80px 1fr}.channel,.bus{height:76px;font-size:12px}.channel-name{font-size:14px}.bus .line{font-size:11px}.logo{width:58px;height:58px}.spectrum{height:215px}.album .label{font-size:16px}.sleeve .name{font-size:26px}}
+</style>
+<main><div class="top"><div class="frame channel"><div class="line"><span class="orange">ACTIVE CHANNEL</span><span class="blue" id="top-clock">--:--</span></div><div class="channel-name" id="channel-name">PLAYER / 播放器</div><div class="segments"><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="orange"></i></div></div><div class="logo"><b>M</b></div><div class="frame bus"><div class="muted">SYSTEM BUS</div><div class="line muted"><span>LNK <i class="busbar"></i></span><span>PCM <i class="busbar" style="background:#087c42"></i></span><span>SYN <i class="busbar" style="background:#00d578"></i></span></div><div class="segments"> <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="body"><div id="screen"></div><nav class="navigation"><button class="key" onclick="navigate('albums')">专辑资料馆</button><button class="key" onclick="navigate('tracks')">全部曲目</button><button class="key" onclick="navigate('player')">车机播放</button></nav><div class="note">界面预览 · 示例专辑 / 可导入本地音频试听<br>未导入音频时频谱为演示，导入后按实际音频分析。</div></div></main>
+<input id="audio-file" type="file" accept="audio/*" hidden><audio id="audio" crossorigin="anonymous"></audio>
+<script>
+const albums=[{title:'夜航频率',artist:'MIDNIGHT SIGNAL',year:1986,c:'#173e4c',art:'linear-gradient(145deg,#1b4856,#101924 70%,#aa532e)',label:'MIDNIGHT<br>SIGNAL'},{title:'橙色磁带',artist:'THE ANALOG CLUB',year:1992,art:'linear-gradient(20deg,#49271a,#b07943)',label:'ANALOG<br>VOL.02'},{title:'青空',artist:'青空楽団',year:1983,art:'linear-gradient(150deg,#acc2af,#47797a 70%,#17343d)',label:'青 空'},{title:'LOW FREQUENCY',artist:'MONO / STEREO',year:1998,art:'radial-gradient(ellipse at 70% 20%,#7b826d,#1a2925 70%)',label:'LOW<br>FREQUENCY'},{title:'月面漫步',artist:'LUNAR ORCHESTRA',year:1979,art:'radial-gradient(circle at 50% 43%,#b3b6b3,#52606a 33%,#16202e 34%)',label:'LUNAR'},{title:'SUNDAY MORNING',artist:'THE SLOW DAYS',year:1995,art:'linear-gradient(150deg,#ae8b51,#334a37)',label:'sunday<br>morning'}];
+const names=['夜航频率','城市的另一面','霓虹之外','最后一班列车','海岸线','凌晨四点','无线电静默','归航'];
+let page='player',selected=0,track=0,playing=false,seconds=0,volume=26,shuffle=false,repeat=false,audioContext,analyser,data,objectUrl,localName='',lastTick=0;const audio=document.getElementById('audio');const screen=document.getElementById('screen');let peaks=Array(32).fill(0),levels=Array(32).fill(0);
+function time(s){const whole=Number.isFinite(s)?Math.max(0,Math.floor(s)):0;return String(Math.floor(whole/60)).padStart(2,'0')+':'+String(whole%60).padStart(2,'0')}
+function title(){return localName?localName.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'):names[track]}
+function navigate(p){page=p;render()}
+function toggle(){playing=!playing;if(objectUrl){if(playing){audioContext?.resume();audio.play().catch(()=>{playing=false;render()})}else audio.pause()}render()}
+function choose(i,t=0){selected=i;track=t;seconds=0;localName='';if(objectUrl){audio.pause();URL.revokeObjectURL(objectUrl);objectUrl=null;audio.removeAttribute('src')}playing=true;page='player';render()}
+function next(d){if(objectUrl)return;track=(track+d+8)%8;seconds=0;render()}
+function search(q){document.querySelectorAll('[data-search]').forEach(x=>x.hidden=!x.dataset.search.toLowerCase().includes(q.toLowerCase()))}
+function render(){document.getElementById('channel-name').textContent=page==='albums'?'ARCHIVE / 专辑资料馆':page==='tracks'||page==='album'?'TRACKS / 曲目':'PLAYER / 播放器';document.querySelectorAll('nav .key').forEach((x,i)=>x.classList.toggle('active',i===(page==='albums'||page==='album'?0:page==='tracks'?1:2)));if(page==='player'){screen.innerHTML=`<div class="online"><span class="blue">SYSTEM ONLINE</span><span class="muted">本地音频控制台</span></div><div class="frame player-module"><div class="module-title">AUDIO TRANSPORT</div><div style="font-size:19px;margin-bottom:12px">数字音频播放器</div><div class="glass"><div style="display:flex;justify-content:space-between" class="caption"><span class="cyan">${objectUrl?'LOCAL FILE':'CD / DISC 0'+(selected+1)}</span><span class="muted">${playing?'▶ PLAY':'Ⅱ PAUSE'} &nbsp; STEREO</span></div><div class="track-name">${title()}</div><div class="track-artist">${objectUrl?'本地导入音频':albums[selected].artist+' / '+albums[selected].title}</div><div class="readout"><span class="digits" id="elapsed">${time(seconds)}</span><span class="small-digits">TRACK ${String(track+1).padStart(2,'0')} / 08</span></div><canvas class="spectrum" id="spectrum"></canvas><div class="scale"><span>63</span><span>160</span><span>400</span><span>1k</span><span>2.5k</span><span>6.3k</span><span>16k Hz</span></div><div class="progress">${Array.from({length:32},(_,i)=>'<i'+(i<seconds/272*32?' class="on"':'')+'></i>').join('')}</div><input class="slider" aria-label="播放进度" type="range" min="0" max="${objectUrl&&isFinite(audio.duration)?audio.duration:272}" value="${seconds}" oninput="seek(+this.value)"><div class="source-row"><span>${objectUrl?'AUDIO ANALYSER':'SPECTRUM DEMO'}</span><span>FLAT &nbsp; ${shuffle?'RDM':'RPT OFF'}</span></div></div><div class="controls"><button class="key" onclick="next(-1)">|◀</button><button class="key play" onclick="toggle()">${playing?'Ⅱ 暂停':'▶ 播放'}</button><button class="key" onclick="next(1)">▶|</button></div><div class="knobrow"><div class="volume"><button class="knob" aria-label="增加音量，鼠标滚轮调整" onclick="setVolume(volume+1)" onwheel="event.preventDefault();setVolume(volume+(event.deltaY<0?1:-1))"></button><div class="vol-label">VOLUME<strong id="vol">${String(volume).padStart(2,'0')}</strong></div></div><div style="text-align:right"><div class="caption orange">SOURCE SELECT</div><button class="key" style="margin-top:8px" onclick="document.getElementById('audio-file').click()">导入音频 / AUX</button></div></div><div class="preset"><button class="key ${shuffle?'active':''}" onclick="shuffle=!shuffle;render()">RANDOM</button><button class="key ${repeat?'active':''}" onclick="repeat=!repeat;audio.loop=repeat;render()">REPEAT</button><button class="key" onclick="navigate('albums')">DISC LIST</button><button class="key" onclick="navigate('tracks')">TRACK LIST</button></div></div>`;return}
+screen.innerHTML=`<div class="title"><span class="orange">${page==='albums'?'MUSIC ARCHIVE / 专辑资料馆':page==='album'?albums[selected].title:'TRACK ARCHIVE / 曲目资料馆'}</span><small class="cyan">${page==='albums'?'6 ALBUMS':'8 TRACKS'}</small></div><input class="search" placeholder="搜索专辑 / 艺术家 / 曲目" oninput="search(this.value)"><div class="filters"><button class="active" onclick="navigate('albums')">全部</button><button onclick="navigate('tracks')">曲目</button><button onclick="navigate('player')">正在播放</button>${page==='album'?'<button onclick="choose(selected)">整张播放</button>':''}</div>`;
+if(page==='albums')screen.innerHTML+='<div class="grid">'+albums.map((r,i)=>`<button class="frame album" data-search="${r.title} ${r.artist}" onclick="selected=${i};page='album';render()"><div class="sleeve" style="--art:${r.art}"><span class="name">${r.label}</span></div><div class="label">${r.title}</div><div class="artist">${r.artist}</div><div class="year">${r.year} · 08 TRACKS</div></button>`).join('')+'</div>';else screen.innerHTML+=names.map((n,i)=>`<button class="frame track" data-search="${n}" onclick="choose(selected,${i})"><span class="tracknum">${String(i+1).padStart(2,'0')}</span><span class="info"><b>${n}</b><small>${albums[selected].artist}</small></span><span class="muted caption">04:32</span></button>`).join('');screen.innerHTML+=`<div class="frame mini"><div class="info" onclick="navigate('player')"><span class="cyan caption">CURRENT TRACK / 当前播放</span><div>${title()}</div></div><button class="key orange" onclick="toggle()">${playing?'Ⅱ':'▶'}</button></div>`}
+function updateElapsed(){if(typeof drawSegmentTime==='function'){drawSegmentTime();return}const el=document.getElementById('elapsed');if(el)el.textContent=time(seconds)}
+let playbackDuration=0,activeClip=null,muted=false;
+function outputVolume(){return muted?0:volume/40}
+function sourceTime(position){return position+(activeClip?.start||0)}
+function trackTime(position){return Math.max(0,position-(activeClip?.start||0))}
+function syncTransport(position,duration){
+ if(!Number.isFinite(position))return;
+ playbackDuration=Number.isFinite(duration)&&duration>0?duration:0;
+ seconds=Math.max(0,playbackDuration?Math.min(position,playbackDuration):position);
+ updateElapsed();
+ const slider=document.querySelector('.slider');if(!slider)return;
+ slider.disabled=!playbackDuration;
+ slider.step='0.01';slider.max=playbackDuration||1;slider.value=seconds;
+ slider.setAttribute('aria-valuetext',time(seconds)+' / '+time(playbackDuration));
+ const filled=playbackDuration?Math.floor(seconds/playbackDuration*32):0;
+ if(slider.dataset.filled!==String(filled)){
+  slider.dataset.filled=String(filled);
+  document.querySelectorAll('.progress i').forEach((cell,index)=>cell.classList.toggle('on',index<filled));
+ }
+}
+function syncWebAudio(){
+ if(window.AndroidMedia||nativeMode||!objectUrl)return;
+ syncTransport(trackTime(audio.currentTime),activeClip?.duration||audio.duration);
+}
+for(const event of ['loadedmetadata','durationchange','timeupdate','seeked','pause','ended'])audio.addEventListener(event,syncWebAudio);
+function seek(s){if(objectUrl)audio.currentTime=sourceTime(s);syncTransport(s,activeClip?.duration||audio.duration)}
+function setVolume(v){if(!Number.isFinite(v))return;volume=Math.max(0,Math.min(40,v));audio.volume=outputVolume();let el=document.getElementById('vol');if(el)el.textContent=String(volume).padStart(2,'0')}
+function animate(now){let canvas=document.getElementById('spectrum');if(canvas&&now-lastTick>65){lastTick=now;let ratio=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=w*ratio;canvas.height=h*ratio;let ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);ctx.fillStyle='#020909';ctx.fillRect(0,0,w,h);if(analyser&&objectUrl)analyser.getByteFrequencyData(data);let cols=32,rows=20,gap=3,cw=(w-gap*(cols-1))/cols,rh=(h-3*(rows-1))/rows;for(let c=0;c<cols;c++){let target=0;if(playing){if(objectUrl){let lo=Math.floor(Math.pow(c/cols,2.3)*(data.length-1)),hi=Math.max(lo+1,Math.floor(Math.pow((c+1)/cols,2.3)*(data.length-1)));let sum=0;for(let k=lo;k<hi;k++)sum+=data[k];target=sum/(hi-lo)/255*rows}else target=(.25+.4*Math.abs(Math.sin(now/510+c*.32))+.22*Math.sin(now/190+c*.8))*rows*(1-c/65)}levels[c]+= (target-levels[c])*(target>levels[c]?.8:.25);peaks[c]=Math.max(levels[c],peaks[c]-.16);for(let r=0;r<rows;r++){ctx.fillStyle=r<levels[c]?(r>16?'#ff6500':'#00e7b6'):'#08201a';ctx.fillRect(c*(cw+gap),h-(r+1)*(rh+3),cw,rh)}if(peaks[c]>1){ctx.fillStyle='#a4ffdb';ctx.fillRect(c*(cw+gap),h-(Math.floor(peaks[c])+1)*(rh+3),cw,2)}}}requestAnimationFrame(animate)}
+const clockFormat=new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit'});
+setInterval(()=>{
+ const clock=document.getElementById('top-clock'),value=clockFormat.format(new Date());
+ if(clock.textContent!==value)clock.textContent=value;
+},1000);render();requestAnimationFrame(animate);
+</script>
+<script>document.head.appendChild(document.getElementById('finish-style'));document.getElementById('finish-style').media='all';</script>
+<script src="refinement.js"></script>
+<link rel="stylesheet" href="hardware.css">
+<script src="hardware.js"></script>
+<link rel="stylesheet" href="receiver.css">
+<link rel="stylesheet" href="mechanical.css">
+<script src="mechanical.js"></script>
+<link rel="stylesheet" href="alpine.css">
+<script src="alpine.js"></script>
+<link rel="stylesheet" href="finish.css">
+<script src="finish.js"></script>
+<link rel="stylesheet" href="library.css">
+<script src="library.js"></script>
+<script src="dsp.js"></script>
+<script src="navigation.js"></script>
+<link rel="stylesheet" href="native.css">
+<script src="native.js"></script>
+<link rel="stylesheet" href="track-presets.css">
+<script src="track-presets.js"></script>
+<link rel="stylesheet" href="button-states.css">
+<script src="buttons.js"></script>
+<script src="android.js"></script>
+<script src="weekday.js"></script>
+<link rel="stylesheet" href="album-ai.css">
+<script src="album-ai.js"></script>
+<link rel="stylesheet" href="talkapp.css">
+<script src="talk-music.js"></script>
+<script src="talk-session.js"></script>
+<script src="talkapp.js"></script>
+<script src="android-player.js"></script>
+<script src="android-native-features.js"></script>
+<script src="android-usb.js"></script>
+<script src="android-src.js"></script>
+<script src="mechanical-sound.js"></script>
+<link rel="stylesheet" href="phone-layout.css">
+<script src="library-organizer.js"></script>
+<link rel="stylesheet" href="receiver-tools.css">
+<script src="receiver-tools.js"></script>
+<link rel="stylesheet" href="playback.css">
+<script src="pinyin-pro.min.js"></script>
+<script src="archive.js"></script>
+<script src="cue.js"></script>
+<script src="playlists.js"></script>
+<script src="playback-view.js"></script>
+<script src="playback.js"></script>
+<link rel="stylesheet" href="receiver-controls.css">
+<script src="receiver-controls.js"></script>
+</html>

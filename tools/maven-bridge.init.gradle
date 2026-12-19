@@ -1,0 +1,17 @@
+def bridge = { repos ->
+    repos.all { repo ->
+        if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository) {
+            def url = repo.url.toString()
+            def channel = url.contains('google') ? 'google' : url.contains('jitpack') ? 'jitpack' : url.contains('plugins.gradle') ? 'plugins' : url.contains('maven') ? 'central' : null
+            if (channel != null) {
+                repo.setUrl('http://127.0.0.1:18791/' + channel + '/')
+                repo.allowInsecureProtocol = true
+            }
+        }
+    }
+}
+settingsEvaluated { settings ->
+    bridge(settings.pluginManagement.repositories)
+    bridge(settings.dependencyResolutionManagement.repositories)
+}
+allprojects { bridge(repositories); bridge(buildscript.repositories) }

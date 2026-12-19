@@ -1,0 +1,84 @@
+/* Port of TalkApp ChatView: model bar, context bar, transcript, input console. */
+.body:has(.talkapp-chat){padding-top:0!important;background:#050707}
+.talkapp-chat{display:flex;flex-direction:column;height:calc(100dvh - 205px);min-height:430px;background:#050707;color:#e5e8e5;font-family:'Segoe UI','Microsoft Yahei',sans-serif;font-size:var(--chat-font,14px);border:1px solid #414849;margin-top:2px}
+.talk-modelbar{display:flex;align-items:center;gap:6px;padding:7px 10px;min-height:46px;background:#111415;border-bottom:1px solid #7d8582;flex-shrink:0}
+.talk-model{flex:1;min-width:0;border:0;background:transparent;color:#929c97;text-align:left;padding:8px 0;font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+.talk-led{width:8px;height:8px;background:#56615a;border-radius:50%;flex-shrink:0}.talk-led.connected{background:#00eac1;box-shadow:0 0 4px #00eac126}
+.talkapp-chat button{cursor:pointer}.talk-icon{width:32px;height:32px;border:0;background:transparent;color:#00e7c1;font-size:18px;padding:0}.talk-icon.history{color:#ff5f24}.talk-icon.more{color:#a2aaa6}
+.talk-context{display:flex;gap:6px;align-items:center;min-height:36px;padding:4px 10px;background:#07100f;border-bottom:1px solid #263634;flex-shrink:0}
+.talk-flat{background:#0c1010;border:1px solid #1e2928;color:#c5d2cd;min-height:29px;padding:5px 9px;font-size:11px}.talk-context>.talk-flat:first-child{flex:1;text-align:left}.talk-new{background:#00d8b4;color:#04211d;border:1px solid #4df6ce}
+.talk-transcript{flex:1;min-height:100px;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px;scroll-behavior:auto}
+.talk-message{position:relative;background:#030807;border-left:2px solid #354c44;margin:0 0 12px;padding:12px 12px 9px;line-height:1.85;overflow-wrap:anywhere;font-size:var(--chat-font,14px)}
+.talk-message.user{border-left-color:#bb6d2f;background:#0d0e0b}.talk-message header{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:7px;color:#00eac1;font:9px Consolas,monospace}.talk-message.user header{color:#f7923b}.talk-message time{color:#687b72;font-size:9px}.talk-message .talk-content{white-space:pre-wrap;user-select:text}.talk-message h3{font-size:1.05em;margin:10px 0 5px;font-weight:500}.talk-message p{margin:5px 0}.talk-message pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101a1c;border:1px solid #354745;padding:10px;font:11px/1.7 Consolas,monospace}.talk-message code{color:#a3dfdc}.talk-message strong{color:#e3eddf}.talk-message ul{padding-left:21px}.talk-message .message-actions{display:flex;gap:12px;margin-top:10px;justify-content:flex-end}.message-actions button{background:none;border:0;padding:3px 0;color:#6f9a99;font-size:10px}.message-actions button:hover{color:#36dce7}
+.talk-shortcuts{display:flex;gap:6px;margin:12px 0}.talk-shortcuts .talk-flat{flex:1;color:#3cc9ee;min-width:0;font-size:12px;padding:9px 2px}
+.talk-progress{display:flex;align-items:center;justify-content:space-between;min-height:25px;padding:2px 11px;color:#00cbaa;font-size:10px;background:#080e0d;flex-shrink:0}.talk-progress button{border:0;background:none;color:#49bfdb;font-size:10px;padding:3px}
+.talk-composer{display:flex;gap:6px;align-items:stretch;padding:7px 9px;background:#111719;border-top:1px solid #727c78;flex-shrink:0;min-height:62px}
+.talk-composer textarea{flex:1;min-width:0;resize:none;height:46px;max-height:112px;border:0;background:#020a09;color:#e0e8e3;padding:9px 10px;font:var(--chat-font,14px)/1.5 'Segoe UI','Microsoft Yahei',sans-serif;outline:none;caret-color:#00ebc1}.talk-composer textarea::placeholder{color:#64756c}.talk-composer textarea:focus{box-shadow:inset 0 -1px #36c5c0}.talk-compose-button{width:36px;border:0;background:#202b2d;color:#ff7d21;font-size:21px;flex-shrink:0}.talk-compose-button.voice{color:#14dcbd}.talk-compose-button.send{width:40px;background:#30c3ee;color:#08242d}.talk-compose-button:disabled{opacity:.45;cursor:default}
+.talk-attachments{padding:4px 11px;color:#e8ac69;font-size:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.talk-attachments:empty{display:none}.talk-attachments button{border:1px solid #48574e;background:#18251e;color:#dbbd91;padding:4px 7px;font-size:10px}
+.talk-modal{position:fixed;inset:0;z-index:300;background:#000a;display:flex;align-items:center;justify-content:center;padding:18px}.talk-dialog{width:520px;max-width:100%;max-height:85dvh;overflow:auto;padding:15px;background:linear-gradient(120deg,#263137,#111a20);border:2px solid #6e7b80;box-shadow:inset 0 1px #c6d9df33,0 10px 40px #000b;color:#d2e1df}.talk-dialog h2{font-size:16px;color:#4ad3e8;margin:0 0 15px}.talk-dialog .talk-flat{display:block;width:100%;margin:7px 0;text-align:left;min-height:38px}.talk-dialog .talk-field{display:block;font-size:12px;color:#b2c3c4;margin:12px 0}.talk-dialog input,.talk-dialog select{display:block;width:100%;padding:10px;margin-top:7px;border:2px inset #5a7281;background:#07121b;color:#e1efed;font-size:12px;box-sizing:border-box}.talk-dialog .talk-dialog-close{color:#ffb17d;text-align:center}.talk-dialog p{font-size:12px;line-height:1.8;color:#a8bec0;white-space:pre-wrap;overflow-wrap:anywhere}.talk-history-entry{display:flex;gap:6px;align-items:center;border-bottom:1px solid #31434b}.talk-history-entry>.talk-flat{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.talk-history-entry>.talk-icon{flex-shrink:0;color:#cb9a83}.talk-history-entry.current{border-left:2px solid #00ddbc;padding-left:6px}.talk-error{color:#ffa172;font-size:11px;white-space:pre-wrap;margin:8px 0}.talk-busy{color:#00e3b9;font-size:12px;padding:12px}.talk-eq-card{margin-top:10px;border:1px solid #997c43;background:#26251b;padding:10px;font-size:11px;color:#daccaa}.talk-eq-card button{display:block;margin-top:10px}
+.talkapp-chat button:focus-visible,.talk-dialog button:focus-visible{outline:2px solid #ffd08b;outline-offset:2px}.talkapp-chat .note{display:none}.body:has(.talkapp-chat)>.note{display:none}
+@media(min-width:700px){.talkapp-chat{height:calc(100dvh - 224px);min-height:470px}.talk-modelbar{min-height:48px}.talk-transcript{padding:14px}.talk-composer{min-height:70px}.talk-composer textarea{height:50px}}
+@media(max-width:400px){.talkapp-chat{height:calc(100dvh - 180px);min-height:400px}.talk-modelbar{padding:5px 7px;gap:3px}.talk-icon{width:28px}.talk-context{padding:4px 7px}.talk-context .talk-flat{font-size:10px}.talk-transcript{padding:10px 8px}.talk-message{padding:10px}.talk-composer{padding:6px;gap:4px}.talk-compose-button{width:29px}.talk-composer textarea{font-size:13px}.talk-shortcuts .talk-flat{font-size:11px}.talk-modal{padding:10px}}
+
+/* Keep the composer above the receiver's fixed navigation, including short screens. */
+main:has(.talkapp-chat){display:flex;flex-direction:column;height:100dvh;min-height:0;margin:0 auto!important}
+main:has(.talkapp-chat)>.top{flex:none}
+.body:has(.talkapp-chat),#screen:has(.talkapp-chat){display:flex;flex-direction:column;flex:1;min-height:0}
+#screen>.talkapp-chat{height:auto;flex:1;min-height:0;overflow:hidden;border-color:#445156}
+.talk-modelbar,.talk-composer{background:repeating-linear-gradient(0deg,#0001 0 1px,transparent 1px 3px),linear-gradient(#242b2f,#101417);border-color:#415156}
+.talk-led.local{background:#fa923c;box-shadow:0 0 6px #ff8d363d}
+.talk-model{color:#b2c2c2;font-size:12px}
+.talk-flat,.talk-icon,.talk-compose-button{border:1px solid #354449;border-top-color:#63737a;border-bottom:3px solid #080b0d;border-radius:3px;background:linear-gradient(#303c41,#182126);box-shadow:0 1px 2px #0009,inset 0 1px #ffffff0d;color:#b3d6dd}
+.talk-icon{color:#5ad6db;font:17px 'Segoe UI Symbol',sans-serif}
+.talk-icon:hover,.talk-flat:hover{color:#edfafa;border-top-color:#87b0b2}
+.talk-flat[aria-pressed=true],.talk-icon[aria-pressed=true]{color:#52f6cf;background:#0b2425}
+.talk-context{background:#0a1013;gap:5px;padding-block:6px}
+.talk-context>.talk-flat:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;color:#93d4e2}
+.talk-context .talk-new,.talk-flat.talk-run{background:linear-gradient(#86ecdb,#38b5a4 12%,#218e86 94%,#085b57);border-color:#7bddd1 #236760 #002329;color:#041f23;font-weight:600}
+.talk-transcript{min-height:0;background:radial-gradient(#32434342 .65px,transparent .8px) 0 0/24px 24px,#06090a;scrollbar-width:thin;scrollbar-color:#38585a #090f11}
+.talk-welcome{max-width:580px;margin:clamp(0px,3vh,36px) auto 0;padding:20px;border:1px solid #283e42;background:linear-gradient(130deg,#112027,#0b1216 60%);box-shadow:inset 0 1px #ffffff0a,0 7px 16px #0005;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.talk-welcome-title,.talk-scale{display:flex;align-items:center;justify-content:space-between;color:#f69d5d;font:11px Consolas,monospace;letter-spacing:.7px}
+.talk-welcome-title span:last-child{color:#6fbac4}
+.talk-welcome h2{color:#e0f3f0;font-size:1.42em;letter-spacing:.04em;font-weight:500;margin:22px 0 8px}
+.talk-welcome p{font-size:.93em;margin:0 0 20px;line-height:1.8;color:#a1b6b9}
+.talk-preview,.talk-eq-card{padding:14px 12px;background:repeating-linear-gradient(0deg,#0002 0 1px,transparent 1px 4px),#041112;box-shadow:inset 1px 2px 8px #000a;border:2px inset #3a5156}
+.talk-scale{color:#88c7ca;font-size:10px}.talk-scale span:last-child{color:#ffab6e}
+.talk-meter{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin:12px 0 0;font:12px/1.5 Consolas,monospace;text-align:center}
+.talk-band b{display:block;color:#84ecdc;font-weight:400}.talk-band small{color:#8bb9d7;font-size:11px}
+.talk-slot{height:84px;position:relative;background:repeating-linear-gradient(to bottom,#112f49 0 2px,transparent 2px 4px);margin:4px auto;max-width:27px}
+.talk-slot:before{content:'';position:absolute;top:50%;left:0;right:0;height:1px;background:#457c90}
+.talk-slot i{position:absolute;left:0;right:0;min-height:2px;box-shadow:0 0 6px #51f6ce3b}
+.talk-slot .boost{bottom:50%;background:repeating-linear-gradient(to top,#5aeacb 0 3px,#22826e 3px 4px)}
+.talk-slot .cut{top:50%;background:repeating-linear-gradient(to bottom,#ffa651 0 3px,#a35d26 3px 4px)}
+.talk-choices,.talk-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+.talk-choices button,.talk-shortcuts .talk-flat{padding:10px 1px;font-size:12px;min-height:42px}
+.talk-flat.talk-run{width:100%;font-size:13px;letter-spacing:.06em;min-height:42px}
+.talk-shortcuts{margin:16px 0 0;padding-top:14px;border-top:1px solid #2a383d}
+.talk-shortcuts .talk-flat{color:#8dc7df}
+.talk-session-title,.talk-date{text-align:center;overflow-wrap:anywhere;color:#91aaa9;font-size:12px;margin:5px 0 10px}
+.talk-date{font:10px Consolas,monospace;color:#7c9697}
+.talk-message{width:95%;margin-bottom:14px;padding:9px 14px;background:repeating-linear-gradient(0deg,#2ee8cc08 0 1px,transparent 1px 4px),linear-gradient(135deg,#071b1a,#040909);border:1px solid #17403c;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+.talk-message.user{margin-left:auto;width:82%;background:linear-gradient(135deg,#091c24,#050c11);border-color:#2c7a95}
+.talk-message.user header{color:#53d6ff}.talk-message header{font-size:11px;margin-bottom:3px}
+.talk-message time{margin-left:auto;color:#90a8a7;font-size:11px}
+.talk-more{background:transparent;border:0;color:#8cadac;font-size:16px;padding:0 6px;min-height:26px}
+.talk-message .message-actions button{color:#89b9b9;font-size:11px;min-height:26px}
+.talk-live{white-space:pre-wrap;color:#a4e2da}.talk-live:after{content:' ▍';color:#18e7b1}
+.talk-message table{width:100%;border-collapse:collapse;font-size:.94em}.talk-message td,.talk-message th{padding:6px 3px;border-bottom:1px solid #234444;text-align:left}.talk-message th{color:#36cdb5}
+.talk-eq-card{color:#ecb179;line-height:1.7}.talk-eq-card button{display:inline-block;margin-right:6px;min-height:35px}.talk-eq-card p{white-space:pre-wrap;color:#cae0db}
+.talk-song{width:100%;text-align:left;margin-top:6px;min-height:38px;overflow-wrap:anywhere}
+.talk-progress{border-top:1px solid #1e3736;gap:12px;padding:0 10px;min-height:34px}
+.talk-progress button{box-shadow:none;font-size:11px;min-height:32px}
+.talk-progress button:first-child{flex:1;min-width:0;text-align:left;color:#42e4c9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(to right,#32e8c2 var(--completion),#18312f var(--completion)) bottom/100% 2px no-repeat}
+.talk-progress span{color:#8faeb1}
+.talk-compose-button{width:44px;color:#ff943f}.talk-compose-button.send{width:48px;background:linear-gradient(#8be5ff,#37c7ee 12%,#1884b5);border-color:#93dbf1 #015174 #00212e}.talk-compose-button.stop{color:#ff765c}
+.talk-attachments button{max-width:100%;overflow-wrap:anywhere}.talk-dialog textarea{width:100%;resize:vertical;padding:10px;min-height:72px;background:#07121b;border:2px inset #52646b;color:#d3e9ea;font:14px/1.6 'Segoe UI','Microsoft Yahei',sans-serif}
+.talk-note-row{display:flex;align-items:center;gap:6px}.talk-note-row>.talk-flat{flex:1;min-width:0;overflow-wrap:anywhere}.talk-dialog summary{color:#77d9d1;cursor:pointer;padding:10px 0;font-size:13px}
+@media(max-width:520px){
+ .body:has(.talkapp-chat){padding-inline:3px}.talk-modelbar{min-height:39px;padding:4px 6px}.talk-context{padding:4px 5px}.talk-context button{padding-inline:6px}
+ .talk-welcome{padding:12px;margin:0 auto}.talk-welcome h2{font-size:1.23em;margin-top:14px}.talk-welcome p{margin-bottom:12px;font-size:12px}
+ .talk-welcome-title{font-size:9px}.talk-choices,.talk-shortcuts{gap:4px}.talk-choices button,.talk-shortcuts .talk-flat{font-size:11px;min-height:36px;padding:7px 0}
+ .talk-meter{gap:3px;font-size:10px}.talk-band small{font-size:9px}.talk-slot{height:58px}.talk-eq-card,.talk-preview{padding:10px 6px}.talk-message{width:100%;padding:8px 10px}.talk-message.user{width:86%}
+ .talk-compose-button,.talk-compose-button.send{width:36px}.talk-composer textarea{font-size:var(--chat-font,14px)}
+}
+@media(max-height:570px){main:has(.talkapp-chat)>.top{display:none}.talk-welcome{margin:0 auto}.talk-composer{padding:4px;min-height:0}.talk-modelbar,.talk-context{min-height:0;padding-block:2px}}
