@@ -4,9 +4,11 @@ const path=require('node:path');
 // Real mouse/key events test the click that follows a long press as well as the hold.
 module.exports=async function verifyControls(contents,root){
  const {BrowserWindow}=require('electron'),host=BrowserWindow.fromWebContents(contents);
- const run=code=>contents.executeJavaScript(code);
+ const run=code=>contents.executeJavaScript(code).catch(error=>{console.error('Failed control check',code.slice(0,100));throw error});
  const wait=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds));
  const result={};
+ host.setContentSize(1080,666);
+ await wait(120);
  await run(`window.controlsSaved={id:playback.current,seconds,volume,muted,repeat,shuffle,mode:receiverTimeMode};page='player';render();repeat=shuffle=audio.loop=false;void 0`);
  const point=selector=>run(`(()=>{const box=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:Math.round(box.x+box.width/2),y:Math.round(box.y+box.height/2)}})()`);
  async function click(selector,hold=0){
@@ -17,11 +19,11 @@ module.exports=async function verifyControls(contents,root){
   await wait(70);
  }
  await run(`seek(.2)`);const initial=await run('playback.current');
- await click('.controls .key:last-child',620);
+ await click('[data-a=next]',620);
  result.longSeek=await run(`playback.current===${JSON.stringify(initial)}&&seconds>=2.19&&seconds<4.5&&audio.paused&&!document.querySelector('.receiver-held')`);
- await click('.controls .key:first-child',620);
+ await click('[data-a=prev]',620);
  result.longRewind=await run(`playback.current===${JSON.stringify(initial)}&&seconds<.5&&audio.paused`);
- const outside=await point('.controls .key:last-child');
+ const outside=await point('[data-a=next]');
  contents.sendInputEvent({type:'mouseDown',...outside,button:'left',clickCount:1});
  contents.sendInputEvent({type:'mouseMove',x:outside.x+80,y:outside.y});
  contents.sendInputEvent({type:'mouseUp',x:outside.x+80,y:outside.y,button:'left',clickCount:1});await wait(100);
@@ -29,13 +31,13 @@ module.exports=async function verifyControls(contents,root){
  const debug=contents.debugger;debug.attach('1.3');
  try{
   await debug.sendCommand('Emulation.setTouchEmulationEnabled',{enabled:true});
-  const touch=await point('.controls .key:last-child');
+  const touch=await point('[data-a=next]');
   // Chromium may defer the touchStart acknowledgement until the gesture ends.
   // Send the end without awaiting that acknowledgement or a short gesture turns into a long one.
   let started=debug.sendCommand('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});await wait(620);
   let ended=debug.sendCommand('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await Promise.all([started,ended]);await wait(100);
   result.touchHold=await run(`playback.current===${JSON.stringify(initial)}&&seconds>=1.99&&!receiverHold&&!playing`);
-  const rewind=await point('.controls .key:first-child'),position=await run('seconds');
+  const rewind=await point('[data-a=prev]'),position=await run('seconds');
   await run(`(()=>{
    const events=[],controller=new AbortController();
    window.cancelTrace={events,controller};
@@ -54,64 +56,82 @@ module.exports=async function verifyControls(contents,root){
   })()`);
  }finally{await debug.sendCommand('Emulation.setTouchEmulationEnabled',{enabled:false});debug.detach()}
  // No latent consumed-click flag may block a later independent click.
- await click('.controls .key:last-child');await wait(180);
+ await click('[data-a=next]');await wait(180);
  result.shortNext=await run(`playback.current!==${JSON.stringify(initial)}&&playing`);
  await run(`pauseReceiver();void 0`);await run(`seek(.25)`);
- await run(`document.querySelector('.controls .key:last-child').focus()`);
+ await run(`document.querySelector('[data-a=next]').focus()`);
  const keyboardId=await run('playback.current');
  contents.sendInputEvent({type:'keyDown',keyCode:'Space'});await wait(620);contents.sendInputEvent({type:'keyUp',keyCode:'Space'});await wait(100);
  result.keyboardHold=await run(`playback.current===${JSON.stringify(keyboardId)}&&seconds>=2.2&&!playing`);
  contents.sendInputEvent({type:'keyDown',keyCode:'Return'});contents.sendInputEvent({type:'keyUp',keyCode:'Return'});await wait(230);
  result.keyboardShort=await run(`playback.current!==${JSON.stringify(keyboardId)}&&playing`);
  await run(`pauseReceiver();void 0`);
- await run(`document.querySelector('.controls .key:last-child').focus()`);
+ await run(`document.querySelector('[data-a=next]').focus()`);
  const cancelledId=await run('playback.current');
  contents.sendInputEvent({type:'keyDown',keyCode:'Space'});contents.sendInputEvent({type:'keyDown',keyCode:'Escape'});
  contents.sendInputEvent({type:'keyUp',keyCode:'Escape'});contents.sendInputEvent({type:'keyUp',keyCode:'Space'});await wait(100);
  result.escapeCancels=await run(`playback.current===${JSON.stringify(cancelledId)}&&!playing&&!receiverHold`);
  const cancelledPosition=await run('seconds');
  contents.sendInputEvent({type:'keyDown',keyCode:'Space'});
+ await wait(60);
  await run(`window.dispatchEvent(new Event('blur'));void 0`);
  contents.sendInputEvent({type:'keyUp',keyCode:'Space'});await wait(510);
  result.blurCancels=await run(`playback.current===${JSON.stringify(cancelledId)}&&seconds===${cancelledPosition}&&!playing&&!receiverHold`);
  result.keyRepeatIgnored=await run(`(()=>{
-  const key=document.querySelector('.controls .key:last-child');
+  const key=document.querySelector('[data-a=next]');
   const emit=repeat=>key.dispatchEvent(new KeyboardEvent('keydown',{key:' ',code:'Space',bubbles:true,cancelable:true,repeat}));
   emit(false);const first=receiverHold;emit(true);emit(true);
   const valid=!!first&&receiverHold===first;finishReceiverHold(true);return valid;
  })()`);
- const redrawPoint=await point('.controls .key:last-child');
- contents.sendInputEvent({type:'mouseDown',...redrawPoint,button:'left',clickCount:1});await run('render()');await wait(520);
+ const redrawPoint=await point('[data-a=next]');
+ contents.sendInputEvent({type:'mouseDown',...redrawPoint,button:'left',clickCount:1});await wait(60);await run('render()');await wait(520);
  contents.sendInputEvent({type:'mouseUp',...redrawPoint,button:'left',clickCount:1});await wait(100);
  result.redrawCancels=await run(`playback.current===${JSON.stringify(cancelledId)}&&!playing&&!receiverHold`);
- const dial=await point('.knob'),oldVolume=await run('volume');
+ const dial=await point('[data-a=mute]'),oldVolume=await run('volume');
  contents.sendInputEvent({type:'mouseDown',...dial,button:'left',clickCount:1});
  contents.sendInputEvent({type:'mouseMove',x:dial.x,y:dial.y-15});
  contents.sendInputEvent({type:'mouseUp',x:dial.x,y:dial.y-15,button:'left',clickCount:1});await wait(100);
  result.dialDrag=await run(`volume===Math.min(40,${oldVolume}+5)&&!muted&&!dialDrag`);
- await click('.knob');
- result.mute=await run(`muted&&audio.volume===0&&document.querySelector('.knob').ariaPressed==='true'&&JSON.parse(localStorage.getItem('bt-receiver-settings')).muted`);
+ await click('[data-a=mute]');
+ result.mute=await run(`muted&&audio.volume===0&&document.querySelector('[data-a=mute]').ariaPressed==='true'&&JSON.parse(localStorage.getItem('bt-receiver-settings')).muted`);
  await run(`setVolume(19);void 0`);
  result.mutedVolume=await run(`muted&&volume===19&&audio.volume===0`);
- await click('.knob');
- result.unmute=await run(`!muted&&volume===19&&Math.abs(audio.volume-19/40)<.001&&document.querySelector('.knob').ariaPressed==='false'`);
+ await click('[data-a=mute]');
+ result.unmute=await run(`!muted&&volume===19&&Math.abs(audio.volume-19/40)<.001&&document.querySelector('[data-a=mute]').ariaPressed==='false'`);
  await run(`(async()=>{await seek(2.25);receiverTimeMode='elapsed';drawSegmentTime()})()`);
+ await wait(100);
  const media=await run('audio.currentTime');
- await click('#elapsed');
+ await click('.bt-read');
  result.remainingClock=await run(`receiverTimeMode==='remaining'&&document.getElementById('elapsed').dataset.readout==='00:05'&&audio.currentTime===${media}`);
- await click('#elapsed');
+ await click('.bt-read');
  result.totalClock=await run(`receiverTimeMode==='total'&&document.getElementById('elapsed').dataset.readout==='00:08'&&audio.currentTime===${media}`);
- await click('#elapsed');
+ await click('.bt-read');
  result.albumClock=await run(`receiverTimeMode==='album'&&document.querySelector('.readout').dataset.timeMode==='DISC REMAIN'&&document.getElementById('elapsed').dataset.readout==='00:05'`);
- await run(`document.getElementById('elapsed').focus()`);contents.sendInputEvent({type:'keyDown',keyCode:'Return'});contents.sendInputEvent({type:'keyUp',keyCode:'Return'});await wait(50);
+ await run(`document.querySelector('.bt-read').focus()`);contents.sendInputEvent({type:'keyDown',keyCode:'Return'});contents.sendInputEvent({type:'keyUp',keyCode:'Return'});await wait(50);
  result.clockKeyboard=await run(`receiverTimeMode==='elapsed'&&audio.currentTime===${media}&&localStorage.getItem('bt-time-mode')==='elapsed'`);
+ if(!result.remainingClock||!result.clockKeyboard||!result.blurCancels)console.error('Transport state',await run('({seconds,media:audio.currentTime,playing,mode:receiverTimeMode,track:playback.current,paused:audio.paused})'),{media,cancelledPosition});
  result.unknownClock=await run(`(()=>{const old=playbackDuration;playbackDuration=0;receiverTimeMode='remaining';drawSegmentTime();const valid=document.getElementById('elapsed').dataset.readout==='--:--'&&[...document.querySelectorAll('.seven')].every(digit=>digit.querySelectorAll('i.on').length===1&&digit.querySelector('.g.on'));playbackDuration=old;receiverTimeMode='elapsed';drawSegmentTime();return !!valid})()`);
- await click('.receiver-sleep');
+ await click('[data-a=func]');await click('[data-number="10"]');
  result.sleepDialog=await run(`document.querySelector('.talk-dialog').textContent.includes('睡眠定时')&&document.querySelector('.receiver-sleep-input input').max==='240'`);
  await run(`document.querySelector('.talk-dialog .record-tabs .key').click();void 0`);await wait(120);
  result.sleepSchedule=await run(`receiverSleepUntil>Date.now()+14*60000&&document.querySelector('.receiver-sleep').ariaPressed==='true'`);
  await run('setReceiverSleep(0)');
  result.sleepCancel=await run(`receiverSleepUntil===0&&document.querySelector('.receiver-sleep').ariaPressed==='false'`);
+ await click('[data-a=func]');
+ result.landscapeTracks=await run(`document.querySelectorAll('#deck-view [data-a=track]').length===12&&document.querySelectorAll('#deck-view [data-a=track][aria-pressed=true]').length===1`);
+ await click('.bt-door');
+ result.landscapeTray=await run(`document.querySelector('.bt-door').ariaPressed==='true'&&document.querySelectorAll('#bt-albums [data-a=album]').length>0`);
+ await click('[data-a=close]');
+ await click('[data-a=advice]');
+ result.deckAdvice=await run(`!document.querySelector('#bt-advice').hidden&&document.querySelectorAll('.bt-cells .on').length===3`);
+ await click('[data-a=close-tip]');
+ await click('[data-a=repeat]');
+ result.deckRepeat=await run(`repeat&&document.querySelector('[data-a=repeat]').ariaPressed==='true'&&document.querySelector('.bt-loop').classList.contains('on')`);
+ await click('[data-a=repeat]');
+ await click('[data-a=eq]');
+ result.deckEqualizer=await run(`page==='eq'&&document.querySelector('#deck-view').hidden&&document.querySelectorAll('#deck-view [aria-pressed=true]').length===0&&document.querySelectorAll('.eq-band').length===10`);
+ await click('.navigation .key:last-child');
+ result.deckReturn=await run(`page==='player'&&!document.querySelector('#deck-view').hidden&&!repeat&&document.querySelector('.bt-door').ariaPressed==='false'`);
  await run(`toggle()`);await run('setReceiverSleep(.003)');await wait(460);
  result.sleepPause=await run(`!playing&&audio.paused&&receiverSleepUntil===0&&document.querySelector('.receiver-sleep').ariaPressed==='false'&&seconds>2`);
  await run('setReceiverSleep(1)');
@@ -119,20 +139,20 @@ module.exports=async function verifyControls(contents,root){
  // Confirm that the main process owns the deadline independently of the UI.
  result.sleepOwner=await run(`musicReceiver.status().then(state=>state.sleepUntil===${deadline})`);
  await run('setReceiverSleep(0)');
- result.marquee=await run(`(()=>{const song=songsById.get(playback.current),title=song.title;song.title='这是用于验证长曲名滚动的完整标题 · BLACK TITANIUM MUSIC RECEIVER';render();const el=document.querySelector('.track-name'),valid=el.classList.contains('scrolling-title')&&el.title===song.title&&getComputedStyle(el.firstElementChild).animationName==='receiver-title-scroll';song.title=title;render();return valid})()`);
- for(const width of [375,760]){
-  host.setContentSize(width,1000);await run('render()');await wait(70);
-  result['controlsWidth'+width]=await run(`document.body.scrollWidth<=innerWidth&&[...document.querySelectorAll('.preset .key')].every(key=>key.getBoundingClientRect().right<=innerWidth)&&document.querySelectorAll('.preset .key').length===11`);
+ result.marquee=await run(`(()=>{const song=songsById.get(playback.current),title=song.title;song.title='这是用于验证长曲名滚动的完整标题 · BLACK TITANIUM MUSIC RECEIVER';render();const el=document.querySelector('.bt-message'),valid=el.classList.contains('scrolling-title')&&el.title.startsWith(song.title)&&getComputedStyle(el.firstElementChild).animationName==='receiver-title-scroll';song.title=title;render();return valid})()`);
+ for(const width of [800,1080]){
+  host.setContentSize(width,width===800?390:666);await run('render()');await wait(70);
+  result['controlsWidth'+width]=await run(`document.body.scrollWidth<=innerWidth&&[...document.querySelectorAll('#deck-view button:not(:disabled)')].every(key=>{const r=key.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})&&document.querySelectorAll('#deck-view [data-a=track]').length===12&&document.querySelector('.bt-door').offsetWidth>0`);
   const image=await contents.capturePage();if(!image.isEmpty())await fs.writeFile(path.join(root,'../controls-'+width+'.png'),image.resize({width}).toPNG());
  }
  if(process.argv.includes('--verify-wasapi')){
   await run(`switchNativeMode()`);await run('toggle()');await wait(450);await run('pollNative()');await run('pauseReceiver()');
   await run('pollNative()');await run('seek(.3)');const nativeId=await run('playback.current');
-  await click('.controls .key:last-child',620);
+  await click('[data-a=next]',620);
   result.nativeHold=await run(`nativeAudio.status().then(state=>state.paused&&playback.current===${JSON.stringify(nativeId)}&&state.position>=2.29&&state.position<4.6)`);
-  await click('.knob');await wait(60);
-  result.nativeMute=await run(`nativeAudio.status().then(state=>muted&&state.volume===0&&document.querySelector('.knob').ariaPressed==='true')`);
-  await run('setVolume(21)');await click('.knob');await wait(60);
+  await click('[data-a=mute]');await wait(60);
+  result.nativeMute=await run(`nativeAudio.status().then(state=>muted&&state.volume===0&&document.querySelector('[data-a=mute]').ariaPressed==='true')`);
+  await run('setVolume(21)');await click('[data-a=mute]');await wait(60);
   result.nativeUnmute=await run(`nativeAudio.status().then(state=>!muted&&Math.abs(state.volume-52.5)<.01)`);
   await run('toggle()');await run('setReceiverSleep(.004)');await wait(550);await run('pollNative()');
   result.nativeSleepPause=await run(`nativeAudio.status().then(state=>state.paused&&!playing&&receiverSleepUntil===0&&document.querySelector('.receiver-sleep').ariaPressed==='false')`);

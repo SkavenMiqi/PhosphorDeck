@@ -1,8 +1,14 @@
 # Alpine 车机的配色与按键
 
-主参考为 [alpine.png](<D:/桌面资料/UI参考/alpine.png>)，尺寸 2145 × 1281。另可对照同系列 [3DA-7885J 的面板与按键图集](https://balticretrofit.com/products/1990s-alpine-3da-7885j-high-end-3-cds-radio-deck)。[黑钛面板原型](alpine-panel.html) 单独维护，正式播放器仍用原版界面。
+主参考为 [alpine.png](<D:/桌面资料/UI参考/alpine.png>)，尺寸 2145 × 1281。另可对照同系列 [3DA-7885J 的面板与按键图集](https://balticretrofit.com/products/1990s-alpine-3da-7885j-high-end-3-cds-radio-deck)。
 
-## 当前原型
+## 正式播放器
+
+桌面端默认以 1080 × 666 的横屏内容区启动，小屏按可用空间等比缩放。Android 的 ReceiverActivity 使用双向横屏。播放页保留完整的单排十二键，在宽屏两侧留出空隙以避免拉伸。通过 [播放器入口](../preview/index.html)、[面板样式](../preview/deck.css) 和 [控制器](../preview/deck.js) 维护，运行 `tools/desktop.ps1` 查看。
+
+碟仓可以选择曲库专辑，底部提供进度、静音、曲库、队列、输出、信息和 AI 入口。空机显示 DEMO，暂停后停止频谱，原生独占播放不模拟频谱。点击时间可切换读数。音量键可上下拖动，弧形刻度可直接定位音量。FUNC 按键的接入情况见 [功能清单](ALPINE-FUNCTIONS.md)。
+
+## 独立[外观原型](alpine-panel.html)
 
 - 宽屏机身约为 1.8∶1。银色面板有独立门框、两侧压筋、底部开槽和绘制的碟仓字标。按门板或 OPEN 可选专辑。左上角保留 AI 提示和时钟，不放小电平表。
 - 左侧音量键相对切角，中间嵌一条透光条。右侧音效键有青绿侧壁，黑色切歌键保留旁印。金属底座上 1–6 共用一条键槽，7–12 独立分隔，最右侧为 FUNC。

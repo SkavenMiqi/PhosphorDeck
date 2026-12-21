@@ -33,7 +33,17 @@ vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../preview/android-nativ
   context.AndroidMedia.aiCancel=id=>{cancelled=id};
   const pending=context.window.musicAI.chat({id:'b'});await context.window.musicAI.cancel('b');
   await assert.rejects(pending,/已停止回复/);assert.equal(cancelled,'job-1');
+ const call={id:'call1',type:'function',function:{name:'status',arguments:'{}'}};
+ context.AndroidMedia.aiPoll=()=>JSON.stringify({done:true,content:{content:'',tool_calls:[call]}});
+ const reply=await context.window.musicAI.control({id:'control',messages:[{role:'user',content:'查询音量'}]});
+ assert.equal(calls.at(-1)[1].control,true);assert.equal(reply.tool_calls[0].function.name,'status');
+ context.AndroidMedia.aiPoll=()=>'{"done":true,"content":{"content":"音量 26"}}';
+ let text='';
+ assert.equal((await context.window.musicAI.control({id:'control'},part=>{text+=part})).content,'音量 26');
+ assert.equal(text,'音量 26');
+ const control=context.window.musicAI.control({id:'control'});await context.window.musicAI.cancel('control');
+ await assert.rejects(control,/已停止回复/);
  context.AndroidMedia.aiPoll=()=>'{"done":true,"error":"模拟接口错误"}';
  await assert.rejects(()=>context.window.musicAI.chat({messages:[]}),/模拟接口错误/);
- console.log('PASS Android UI bridge: config, save, asynchronous chat, music context, EQ update, bypass, error propagation');
+ console.log('PASS Android UI bridge: config, save, asynchronous chat, tool calls, cancellation, music context, EQ update, bypass, error propagation');
 })().catch(error=>{console.error(error);process.exitCode=1});

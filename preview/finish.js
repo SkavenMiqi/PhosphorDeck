@@ -115,7 +115,7 @@ document.addEventListener('wheel',()=>setTimeout(saveReceiverSettings,0),{passiv
 // Rotary adjustment also supports mouse/touch dragging and keyboard operation.
 let dialDrag=null;
 document.addEventListener('pointerdown',event=>{
-    const knob=event.target.closest('.knob');if(!knob||event.button!==0||event.isPrimary===false)return;
+    const knob=event.target.closest('.knob,[data-a=mute]');if(!knob||event.button!==0||event.isPrimary===false)return;
     dialDrag={key:knob,pointer:event.pointerId,y:event.clientY,value:volume,moved:false};knob.setPointerCapture(event.pointerId);
 });
 document.addEventListener('pointermove',event=>{
@@ -133,9 +133,9 @@ document.addEventListener('pointerup',finishDialDrag);
 document.addEventListener('pointercancel',finishDialDrag);
 document.addEventListener('lostpointercapture',finishDialDrag);
 window.addEventListener('blur',()=>{if(dialDrag)saveReceiverSettings();dialDrag=null});
-document.addEventListener('click',event=>{if(dialDrag?.moved&&event.target.closest('.knob')===dialDrag.key){event.stopImmediatePropagation();event.preventDefault();}},{capture:true});
+document.addEventListener('click',event=>{if(dialDrag?.moved&&event.target.closest('.knob,[data-a=mute]')===dialDrag.key){event.stopImmediatePropagation();event.preventDefault();}},{capture:true});
 document.addEventListener('keydown',event=>{
-    if(!event.target.closest('.knob')||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key))return;
+    if(!event.target.closest('.knob,[data-a=mute]')||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key))return;
     event.preventDefault();event.stopImmediatePropagation();setVolume(volume+(['ArrowUp','ArrowRight'].includes(event.key)?1:-1));updateKnob();saveReceiverSettings();
 },{capture:true});
 finishPanel();

@@ -8,6 +8,11 @@ contextBridge.exposeInMainWorld('musicReceiver',{
 });
 contextBridge.exposeInMainWorld('musicAI',{
  config:()=>ipcRenderer.invoke('ai:config'),save:input=>ipcRenderer.invoke('ai:save',input),
+ control:async(input,onPart)=>{
+  const reply=await ipcRenderer.invoke('ai:control',input);
+  if(reply.content&&!reply.tool_calls?.length)onPart?.(reply.content);
+  return reply;
+ },
  chat:async(input,onText)=>{
   const receive=(_event,id,part)=>{if(input.id===id)onText?.(part)};
   ipcRenderer.on('ai:delta',receive);

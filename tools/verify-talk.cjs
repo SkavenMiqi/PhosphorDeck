@@ -6,6 +6,12 @@ module.exports=async function verifyTalk(contents,ai){
   let raw='';req.setEncoding('utf8');for await(const chunk of req)raw+=chunk;
   const body=JSON.parse(raw);requests.push(body);
   const question=body.messages.at(-1).content;
+  if(body.tools){
+   res.setHeader('Content-Type','application/json');
+   const call={id:'call_1',type:'function',function:{name:'status',arguments:'{}'}};
+   const message=body.messages.at(-1).role==='tool'?{content:'音量 26'}:{content:null,tool_calls:[call]};
+   res.end(JSON.stringify({choices:[{message}]}));return;
+  }
   if(question==='JSON'){
    res.setHeader('Content-Type','application/json');
    res.end(JSON.stringify({choices:[{message:{content:'普通回复'}}]}));return;
@@ -30,9 +36,25 @@ module.exports=async function verifyTalk(contents,ai){
   result.talkPrivateCatalog=prompt.includes('T1')&&!JSON.stringify(requests).includes('private-path');
   result.talkFullAttachment=catalog?.messages.at(-1).content.endsWith('附件结束')===true;
   result.talkMemory=prompt.includes('听音测试')&&prompt.includes('试听副歌')&&!requests.at(-1).messages[0].content.includes('听音测试');
+  result.modelControl=await contents.executeJavaScript(`(${checkControl.toString()})()`);
+  const control=requests.at(-1);
+  result.modelToolFormat=control.stream===false&&control.tools?.[0]?.function?.name==='status'&&
+   control.messages[0].content.includes('状态测试')&&control.messages.at(-2).tool_calls?.[0]?.id==='call_1'&&
+   control.messages.at(-1).role==='tool'&&control.messages.at(-1).tool_call_id==='call_1';
   return result;
  }finally{server.close();server.closeAllConnections()}
 };
+
+async function checkControl(){
+ const input={id:'test-control',context:{title:'状态测试'},messages:[{role:'user',content:'当前音量？'}],
+  tools:[{name:'status',description:'查询状态',parameters:{type:'object',properties:{}}}]};
+ const first=await window.musicAI.control(input);
+ if(first.content!==''||first.tool_calls?.[0]?.function?.name!=='status')return false;
+ input.messages.push({role:'assistant',...first},{role:'tool',tool_call_id:first.tool_calls[0].id,content:'{"volume":26}'});
+ let text='';
+ const final=await window.musicAI.control(input,part=>{text+=part});
+ return final.content==='音量 26'&&text===final.content;
+}
 
 async function checkRenderer(config){
  const result={},$=selector=>document.querySelector(selector);

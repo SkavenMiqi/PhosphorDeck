@@ -14,6 +14,7 @@ function momentary(button){
 }
 function syncAllButtons(){
     document.querySelectorAll('button').forEach(button=>{
+        if(button.closest('#deck-view'))return; // The horizontal faceplate owns its persistent switches.
         if(button.dataset.latchState!==undefined)latch(button,button.dataset.latchState==='true');
         else momentary(button);
     });
@@ -71,5 +72,3 @@ document.addEventListener('change',()=>queueMicrotask(syncAllButtons));
 const oldSliderMount=mountTrackPresets;
 mountTrackPresets=function(){oldSliderMount();syncAllButtons()};
 syncAllButtons();
-
-

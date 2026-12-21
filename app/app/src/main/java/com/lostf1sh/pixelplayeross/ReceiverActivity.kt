@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.speech.RecognizerIntent
 import android.webkit.*
 import android.net.Uri
 import android.graphics.Bitmap
@@ -103,9 +104,20 @@ class ReceiverActivity : Activity() {
         if(Build.VERSION.SDK_INT >= 33) permissions.add(Manifest.permission.POST_NOTIFICATIONS)
         requestPermissions(permissions.toTypedArray(), 11)
     }
+    private fun sendVoiceResult(text: String, error: String = "") {
+        if (isFinishing || isDestroyed) return
+        val detail = JSONObject().put("text", text).put("error", error)
+        web.evaluateJavascript("window.dispatchEvent(new CustomEvent('receiver-voice',{detail:$detail}))", null)
+    }
     @Deprecated("Activity result compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if (requestCode == 13) {
+            val words = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (resultCode == RESULT_OK && words.isNotBlank()) sendVoiceResult(words)
+            else sendVoiceResult("", "未收到语音，请重试或输入文字。")
+            return
+        }
         if(requestCode==12){
             val files = if(resultCode==RESULT_OK) data?.clipData?.let { clip -> Array(clip.itemCount){clip.getItemAt(it).uri} } ?: data?.data?.let { arrayOf(it) } else null
             picker?.onReceiveValue(files);picker=null
@@ -129,6 +141,22 @@ class ReceiverActivity : Activity() {
         }
     }
     inner class MediaBridge {
+        @JavascriptInterface fun startVoice() {
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                try {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
+                        .putExtra(RecognizerIntent.EXTRA_PROMPT, "说出播放器指令，识别后可编辑")
+                    startActivityForResult(intent, 13)
+                } catch (_: android.content.ActivityNotFoundException) {
+                    sendVoiceResult("", "系统没有可用的语音识别服务，请输入文字。")
+                } catch (_: SecurityException) {
+                    sendVoiceResult("", "无法使用系统语音识别，请检查权限。")
+                }
+            }
+        }
         @JavascriptInterface fun setSleep(milliseconds:Double):String=onPlayer {
             require(milliseconds.isFinite() && milliseconds in 0.0..14400000.0){"无效睡眠定时"}
             val delay=milliseconds.toLong()

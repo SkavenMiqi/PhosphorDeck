@@ -101,4 +101,168 @@ setInterval(()=>{
 <script src="playback.js"></script>
 <link rel="stylesheet" href="receiver-controls.css">
 <script src="receiver-controls.js"></script>
+<link rel="stylesheet" href="deck.css">
+<section id="deck-view" aria-label="黑钛音乐播放器" hidden>
+<div id="receiver-deck" lang="zh-CN" role="group" aria-label="黑钛音乐 · 横屏车机">
+  <div class="bt-unit">
+    <div class="bt-metal">
+      <div class="bt-slot">
+        <section class="bt-bus" aria-label="AI 提示与状态">
+          <button class="bt-bus-face" aria-label="AI 提示" aria-controls="bt-advice" aria-expanded="false" aria-pressed="false" data-a="advice">
+            <span class="bt-bus-head"><strong>AI 提示</strong><time>--:--:--</time></span>
+            <span class="bt-rails">
+              <span>LNK<i></i></span><span>AI<i></i></span><span>SYN<i></i></span>
+            </span>
+          </button>
+          <label class="bt-output">
+            <span class="bt-mode-name">标准</span>
+            <span class="bt-cells" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <input class="bt-range" type="range" aria-label="AI 提示详略" min="0" max="3" step="1" value="2" aria-valuetext="标准">
+          </label>
+        </section>
+        <div class="bt-pair">
+          <button class="bt-aqua" data-a="open" aria-label="选择专辑" aria-controls="bt-albums" aria-expanded="false" aria-pressed="false"><span>OPEN</span><svg viewBox="0 0 26 12" aria-hidden="true"><path fill="currentColor" d="M4 2h18l-9 8z"/></svg></button>
+          <button class="bt-metalkey" data-a="eject" aria-label="暂停播放并打开碟仓" title="暂停播放并打开碟仓"><span>EJECT</span><svg viewBox="0 0 26 12" aria-hidden="true"><path fill="currentColor" d="M5 8l8-8 8 8zm0 2h16v2H5z"/></svg></button>
+        </div>
+      </div>
+      <button class="bt-door" data-a="open" aria-controls="bt-albums" aria-expanded="false" aria-pressed="false" aria-label="碟仓，选择专辑">
+        <b><svg class="bt-word" viewBox="0 0 340 26" aria-label="In-Dash CD Changer" role="img"></svg></b><span>COMPACT　DISC　CHANGER</span>
+        <i class="bt-ridge" aria-hidden="true"></i><i class="bt-ridge" aria-hidden="true"></i>
+        <small><i></i><span class="bt-select-label">选择专辑</span> ▾</small>
+      </button>
+    </div>
+    <aside id="bt-advice" aria-label="本地播放提示" hidden>
+      <div><b>AI 提示</b><span>本地助手</span><button data-a="close-tip" aria-label="关闭提示">×</button></div>
+      <p aria-live="polite"></p>
+    </aside>
+    <div class="bt-body">
+      <div class="bt-rail"><b><i>Ai</i> CD SHUTTLE CONTROL</b><output class="bt-message" aria-live="polite">等待选曲</output><span><i>IN-DASH CD CHANGER / </i>DSP RECEIVER <strong>BT–01</strong></span></div>
+      <div class="bt-left">
+        <div class="bt-mode"><span>SPECTRUM</span><button data-a="mode" aria-label="切换显示模式">MODE</button></div>
+        <button class="bt-rock bt-up" data-a="louder" aria-label="提高音量"><i></i></button>
+        <div class="bt-link"></div>
+        <button class="bt-rock bt-down" data-a="softer" aria-label="降低音量"><i></i></button>
+        <div class="bt-pwr"><span>INTLZ</span><i></i> PWR</div>
+      </div>
+      <div class="bt-aux">
+        <button data-a="time" aria-pressed="false" aria-label="显示时钟" data-print="TITLE">CLK</button>
+        <button data-a="play" aria-pressed="true" aria-label="播放或暂停" data-print="CD"><span>PLAY</span><svg viewBox="0 0 30 14" aria-hidden="true"><path fill="currentColor" d="M1 1v12l10-6zm16 0h4v12h-4zm8 0h4v12h-4z"/></svg></button>
+        <button data-a="repeat" aria-pressed="false" aria-label="重复播放" data-print="ONE">RPT<span>TRACK</span></button>
+        <button data-a="dim" aria-pressed="false" aria-label="降低背光亮度" data-print="ILLUM">DIM</button>
+      </div>
+      <div class="bt-glass">
+        <div class="bt-topline">
+          <svg class="bt-level" viewBox="0 0 400 120" role="img" aria-label="音量">
+            <defs>
+              <linearGradient id="bt-ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".72" stop-color="#e9ffff"/><stop offset="1" stop-color="#b3ecff"/></linearGradient>
+              <linearGradient id="bt-wave"><stop stop-color="#3883e3"/><stop offset=".6" stop-color="#a2edff"/><stop offset="1" stop-color="#2ab0de"/></linearGradient>
+            </defs>
+            <path d="M5 91C54 32 175 4 396 6L359 29C183 28 62 82 89 106L5 99Z" fill="#0c2041"/>
+            <g id="bt-ribs"></g>
+            <path fill="url(#bt-wave)" d="M5 94L80 105L85 109L5 105Z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="url(#bt-wave)" stroke-width="4" d="M91 107Q77 98 92 86Q130 55 196 46L219 62Q184 74 178 94L113 100M203 42Q253 29 360 30L327 57L269 61L250 77Q235 79 232 91L183 94M207 44L252 73"/>
+            <path stroke="#97e9ff" stroke-width="1.5" fill="none" d="M96 106Q79 90 153 63L196 51L208 60L186 72M222 44Q285 35 345 35L324 52L267 57L251 70Z"/>
+            <path fill="#78ffff" d="M362 27L395 7L393 15L365 31Z"/>
+            <path fill="#ffebdc" d="M99 104L175 97L188 102L102 109ZM316 62L350 40L327 66L310 69Z"/>
+            <path fill="#f6ffff" d="M239 81L255 74L306 69L314 72L254 81L244 90L236 90Z"/>
+            <g font-family="Arial,sans-serif" font-size="17" font-weight="bold">
+              <text x="111" y="93" fill="#68444d">RL</text><text x="136" y="91" fill="#ffc6ae">MIN</text>
+              <text x="367" y="48" fill="#89505d">FR</text><text x="343" y="67" fill="#ffc5b8">MAX</text>
+              <text x="253" y="105" fill="#7ce4ff" font-size="19" letter-spacing="1">LEVEL</text>
+            </g>
+          </svg>
+          <div class="bt-magazine" aria-hidden="true"><div class="bt-ghost"></div><i></i><i></i><i></i><i></i></div>
+          <div class="bt-no"><div class="bt-disc-code"></div><small>DISC</small></div>
+          <div class="bt-track"><div class="bt-track-code"></div><small>TRACK</small></div>
+          <div class="bt-read" role="button" tabindex="0" title="切换已播时间、剩余时间、总时长和专辑剩余">
+            <div class="bt-digits"></div>
+            <div class="bt-display-silk"><span>DEMO</span><b>3D Shuttle</b></div>
+          </div>
+        </div>
+        <div class="bt-tags">
+          <b>EQ</b><span>FLAT</span><span class="bt-fine">MALE</span><span class="bt-fine">FEMA.</span><span class="bt-extra">POPS</span><span class="bt-extra">ROCK</span><span class="bt-fine">NEWS</span>
+          <b>SUR</b><span class="bt-extra">NORM.</span><span class="bt-fine">STAD.</span><span>LIVE</span><span class="bt-extra">HALL</span><span class="bt-fine">CHUR.</span><span class="bt-extra">DANCE</span>
+          <b class="bt-bbe">BBE</b><span class="bt-step">1</span><span class="bt-step">2</span><span class="bt-step">3</span>
+        </div>
+        <div class="bt-bands" role="img" aria-label="十五段频谱"><i class="bt-datum" aria-hidden="true"></i></div>
+        <div class="bt-freq"><span>63</span><span>160</span><span>400</span><span>1K</span><span>2.5K</span><span>6.3K</span><span>16K</span></div>
+        <div class="bt-foot">
+          <svg class="bt-speakers" viewBox="0 0 100 52" aria-hidden="true">
+            <path d="M4 20V12Q4 5 12 5H43M57 5H88Q96 5 96 12V20M96 32V40Q96 47 88 47H57M43 47H12Q4 47 4 40V32" stroke="#76ddff" stroke-width="3" fill="none"/>
+            <g fill="#60b081">
+              <path d="M16 14H47V20H31L26 24H16ZM84 14H53V20H69L74 24H84ZM16 38H47V32H31L26 28H16ZM84 38H53V32H69L74 28H84Z"/>
+              <path d="M31 25L34 22H47V25ZM69 25L66 22H53V25ZM31 27L34 30H47V27ZM69 27L66 30H53V27Z"/>
+            </g>
+            <g fill="#f1ffff"><circle cx="50" cy="5" r="3.2"/><circle cx="96" cy="26" r="3.2"/><circle cx="50" cy="47" r="3.2"/><circle cx="4" cy="26" r="3.2"/></g>
+          </svg>
+          <div class="bt-disc">
+            <svg viewBox="0 0 108 54" aria-hidden="true">
+              <path d="M5 20L8 11Q10 5 16 5H92Q98 5 100 11L103 20M5 34L8 43Q10 49 16 49H92Q98 49 100 43L103 34" stroke="#ffd8ae" stroke-width="4" fill="none"/>
+              <path d="M13 20L16 8M95 20L92 8M13 34L16 46M95 34L92 46" stroke="#ffe8c0" stroke-width="2"/>
+            </svg>
+            <span>USER<br>PRESET</span><b>01</b><div class="bt-counter" aria-hidden="true"></div>
+          </div>
+          <div class="bt-seek" aria-hidden="true"><span data-lamp="7">MTL</span><span>SEEK</span><strong>DX</strong><span>ST</span></div>
+          <div class="bt-indicators">
+            <div class="bt-bay bt-nr" aria-hidden="true"><span data-lamp="8">B.C NR</span><strong>D.A.P.</strong><span data-lamp="1">M.I.X. ALL</span></div>
+            <div class="bt-bay bt-repeat"><span data-lamp="2" class="bt-loop">REPEAT</span><span>MONO</span><span data-lamp="3">RPT ALL</span></div>
+            <div class="bt-bay bt-run"><span data-lamp="9">B.SKIP</span><strong class="bt-playlight">▶ PLAY</strong><span data-lamp="4">SCAN</span></div>
+            <div class="bt-bay bt-memory" aria-hidden="true"><strong data-lamp="12">A.MEMO</strong></div>
+          </div>
+          <div class="bt-source" aria-hidden="true"><span>FUNC</span>
+            <svg viewBox="0 0 100 32">
+              <g fill="#565483">
+                <path fill-rule="evenodd" d="M2 3H47V29H2ZM15 9a7 7 0 1 0 .1 14h19a7 7 0 1 0-7-7q0 3 1 4H21q1-2 1-4a7 7 0 0 0-7-7"/>
+                <circle cx="15" cy="16" r="4"/><circle cx="34" cy="16" r="4"/>
+                <path fill-rule="evenodd" d="M55 3H98V29H55ZM76 7a16 9 0 1 0 .1 18A16 9 0 1 0 76 7"/>
+                <path d="M65 13Q70 7 80 9L77 14ZM87 19Q81 25 72 23L75 18Z"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <section id="bt-albums" aria-label="选择专辑" hidden>
+          <div class="bt-trayhead"><strong>选择专辑</strong><small>CD CHANGER</small><button data-a="close" aria-label="关闭专辑列表">返回</button></div>
+          <div class="bt-list"></div>
+          <div class="bt-trayfoot">
+            <button data-a="back" aria-label="上一页">◀</button>
+            <button data-a="folder">导入音乐</button><button data-a="scan">添加文件夹</button>
+            <button data-a="more" aria-label="下一页">▶</button>
+          </div>
+          <output aria-live="polite"></output>
+        </section>
+      </div>
+      <div class="bt-right">
+        <button data-a="eq" title="打开均衡器" class="bt-aqua" aria-pressed="true">EQ</button>
+        <button data-a="sur" title="打开 DSP 音频处理" class="bt-aqua" aria-pressed="false">SUR</button>
+        <button data-a="bbe" title="BBE 三档灯效预览，暂不改变音频" class="bt-aqua" aria-pressed="true">BBE</button>
+        <em>BBE</em>
+        <button data-a="next" data-receiver-seek="1" title="短按下一曲，长按快进" aria-label="下一曲"><svg viewBox="0 0 34 16" aria-hidden="true"><path fill="currentColor" d="M2 1v14l12-7zm13 0v14l12-7zm13 0h4v14h-4z"/></svg><small>UP</small></button>
+        <button data-a="prev" data-receiver-seek="-1" title="短按上一曲，长按快退" aria-label="上一曲"><small>DN</small><svg viewBox="0 0 34 16" aria-hidden="true"><path fill="currentColor" d="M32 1v14L20 8zM19 1v14L7 8zM6 1H2v14h4z"/></svg></button>
+        <span class="bt-sideprint" aria-hidden="true">SEEK<br>TRACK<br>P.S.<br>EQ<br>LEVEL</span>
+      </div>
+      <div class="bt-brand"><span>▪　DISC TITLE MEMORY　 ▪　 SUB WOOFER LEVEL CONTROL</span><small><i></i> DIGITAL　DSP</small><strong><i></i>Black Titanium</strong></div>
+    </div>
+    <div class="bt-bank" role="group" aria-label="曲目快捷键">
+      <div class="bt-cdmark" aria-hidden="true"><span>COMPACT</span><b>disc</b><span>DIGITAL AUDIO</span></div>
+      <div class="bt-group" id="bt-one"></div>
+      <div class="bt-group" id="bt-two"></div>
+      <button class="bt-aqua bt-func-key" data-a="func" aria-pressed="false" aria-label="切换曲目和功能键">FUNC</button>
+    </div>
+  </div>
+</div>
+<div class="deck-dock" role="group" aria-label="播放与导航">
+  <button data-a="albums">专辑库</button>
+  <button data-a="tracks">全部曲目</button>
+  <button data-a="queue">播放队列</button>
+  <button data-a="range" hidden>1–12</button>
+  <output class="deck-position">00:00</output>
+  <input class="deck-progress" type="range" min="0" step=".01" max="1" value="0" aria-label="播放进度" disabled>
+  <output class="deck-duration">--:--</output>
+  <button data-a="mute" aria-pressed="false" title="静音或恢复音量，滚轮调节音量">VOL 26</button>
+  <button data-a="output" title="输出设备">OUT</button>
+  <button data-a="info" title="信号信息">INFO</button>
+  <button data-a="ai" title="音乐助手">AI</button>
+</div>
+</section>
+<script src="deck.js"></script>
 </html>

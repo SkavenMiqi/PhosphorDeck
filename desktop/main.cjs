@@ -4,6 +4,7 @@ const path = require('node:path');
 // All writable desktop data stays alongside the project on F:.
 const dataRoot = path.resolve(__dirname, '../.cache/desktop');
 const isInspection = process.argv.includes('--capture') || process.argv.includes('--verify');
+if(process.argv.includes('--capture'))app.disableHardwareAcceleration();
 const sessionRoot = path.join(dataRoot, isInspection ? `inspection-${process.pid}-${Date.now()}` : 'application');
 app.setPath('userData', sessionRoot);
 app.setPath('sessionData', path.join(sessionRoot, 'session'));
@@ -32,6 +33,7 @@ const {MusicAI}=require('./ai.cjs');
 const musicAI=new MusicAI(path.join(isInspection?sessionRoot:dataRoot,'ai-config.json'));
 ipcMain.handle('ai:config',()=>musicAI.publicConfig());
 ipcMain.handle('ai:save',(_event,input)=>musicAI.save(input));
+ipcMain.handle('ai:control',(_event,input)=>musicAI.control(input));
 ipcMain.handle('ai:chat',(event,input)=>musicAI.chat(input,part=>{
  if(!event.sender.isDestroyed())event.sender.send('ai:delta',input.id,part);
 }));
@@ -101,11 +103,14 @@ ipcMain.handle('library:scan',async(_event,mode)=>{
 ipcMain.handle('library:cancel',()=>library.cancel());
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+  const workArea=require('electron').screen.getPrimaryDisplay().workAreaSize;
+  const scale=Math.min(1,(workArea.width-32)/1080,(workArea.height-64)/666);
   window = new BrowserWindow({
-    width: 720,
-    height: 1000,
-    minWidth: 360,
-    minHeight: 650,
+    useContentSize:true,
+    width: Math.floor(1080*scale),
+    height: Math.floor(666*scale),
+    minWidth: isInspection?320:640,
+    minHeight: 360,
     title: '黑钛音乐',
     backgroundColor: '#080a0a',
     autoHideMenuBar: true,
@@ -136,14 +141,16 @@ app.whenReady().then(() => {
         const fs = require('node:fs');
         const captureMode = process.argv.find(arg => arg.startsWith('--page='))?.split('=')[1] || 'player';
         const narrow = process.argv.includes('--narrow');
-        window.setContentSize(narrow ? 375 : 760, 1000);
+        window.setContentSize(narrow ? 800 : 1080, narrow ? 390 : 666);
         await window.webContents.executeJavaScript(captureMode === 'classic' ? `page='player';render();openWebamp()` : `page=${JSON.stringify(captureMode)};render()`);
         await new Promise(resolve => setTimeout(resolve, 500));
         if(captureMode==='classic'){
           const geometry=await window.webContents.executeJavaScript(`JSON.stringify([...document.querySelectorAll('#webamp, #webamp *')].filter(e=>e.id).map(e=>({id:e.id,rect:e.getBoundingClientRect().toJSON(),display:getComputedStyle(e).display,visibility:getComputedStyle(e).visibility})))`);
           fs.writeFileSync(path.resolve(__dirname,'../.cache/desktop/classic-geometry.json'),geometry);
         }
-        const image = (await window.webContents.capturePage()).resize({width:narrow?375:760});
+        const capture=await window.webContents.capturePage();
+        if(capture.isEmpty()){console.error('Empty window capture');app.exit(1);return}
+        const image = capture.resize({width:narrow?800:1080});
         fs.writeFileSync(path.resolve(__dirname, '../.cache/desktop/mechanical.png'), image.toPNG());
         fs.writeFileSync(path.resolve(__dirname, `../.cache/desktop/${captureMode}-${narrow?'mobile':'desktop'}.png`), image.toPNG());
         const measurements = await window.webContents.executeJavaScript(`JSON.stringify({page, width:innerWidth, bodyWidth:document.body.scrollWidth, controls:[...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().width>0).length, navigation:[...document.querySelectorAll('.navigation .key')].map(key=>key.ariaPressed)})`);
