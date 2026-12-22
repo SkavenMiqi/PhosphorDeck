@@ -255,7 +255,7 @@ class MusicCloud {
       baiduAccessToken: '',
       baiduRefreshToken: '',
       baiduExpiresAt: 0,
-      baiduRoot: '/',
+      baiduRoot: '/Music',
       baiduAccount: '',
       webdavUrl: '',
       webdavUser: '',

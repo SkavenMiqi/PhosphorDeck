@@ -1,6 +1,6 @@
 <div align="center">
 
-# PhosphorDeck · 黑钛音乐
+# PhosphorDeck · 斯卡文爱听歌
 
 **上世纪末车机高密度机械拟物风 · 本地无损 & 百度网盘母带播放器（Desktop + Android）**
 
@@ -10,7 +10,7 @@
 
 <br>
 
-<img src="docs/screenshots/01-faceplate.png" alt="黑钛音乐主车机面板" width="100%">
+<img src="docs/screenshots/01-faceplate.png" alt="斯卡文爱听歌主车机面板" width="100%">
 
 *BT-01 黑钛车机主面板：拉丝金属机身、15 段荧光频谱、3D 弧形音量电平、14 段 VFD 时钟、机械自锁按键*
 

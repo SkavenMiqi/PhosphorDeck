@@ -378,7 +378,7 @@ class ReceiverCloud private constructor(private val appContext: Context) {
             .put("hasBaiduSecret", hasSecret("baiduSecretKey"))
             .put("hasBaiduToken", hasSecret("baiduAccessToken"))
             .put("hasBaiduRefresh", hasSecret("baiduRefreshToken"))
-            .put("baiduRoot", normalizeDir(prefs.getString("baiduRoot", "/")))
+            .put("baiduRoot", normalizeDir(prefs.getString("baiduRoot", "/Music")))
             .put("baiduAccount", prefs.getString("baiduAccount", "") ?: "")
             .put("webdavUrl", webdavUrl)
             .put("webdavUser", prefs.getString("webdavUser", "") ?: "")
@@ -565,7 +565,7 @@ class ReceiverCloud private constructor(private val appContext: Context) {
 
     private fun listBaidu(dirInput: String?, retried: Boolean = false): JSONObject {
         val token = ensureBaiduToken()
-        val dir = normalizeDir(dirInput?.ifBlank { null } ?: prefs.getString("baiduRoot", "/"))
+        val dir = normalizeDir(dirInput?.ifBlank { null } ?: prefs.getString("baiduRoot", "/Music"))
         val url = "https://pan.baidu.com/rest/2.0/xpan/file?method=list&dir=${URLEncoder.encode(dir, "UTF-8")}&order=name&limit=1000&web=0&access_token=${URLEncoder.encode(token, "UTF-8")}"
         val data = fetchJson(url, mapOf("User-Agent" to BAIDU_UA))
         val errno = data.optInt("errno", 0)
@@ -641,7 +641,7 @@ class ReceiverCloud private constructor(private val appContext: Context) {
         val q = keyword.trim()
         require(q.isNotEmpty()) { "请输入搜索关键词" }
         val token = ensureBaiduToken()
-        val dir = normalizeDir(dirInput?.ifBlank { null } ?: prefs.getString("baiduRoot", "/"))
+        val dir = normalizeDir(dirInput?.ifBlank { null } ?: prefs.getString("baiduRoot", "/Music"))
         val url = "https://pan.baidu.com/rest/2.0/xpan/file?method=search&key=${URLEncoder.encode(q, "UTF-8")}&dir=${URLEncoder.encode(dir, "UTF-8")}&recursion=1&access_token=${URLEncoder.encode(token, "UTF-8")}"
         val data = fetchJson(url, mapOf("User-Agent" to BAIDU_UA))
         val errno = data.optInt("errno", 0)

@@ -124,7 +124,7 @@ app.whenReady().then(() => {
     height: Math.floor(666*scale),
     minWidth: isInspection?320:640,
     minHeight: 360,
-    title: '黑钛音乐',
+    title: '斯卡文爱听歌',
     backgroundColor: '#080a0a',
     autoHideMenuBar: true,
     show:!isInspection,

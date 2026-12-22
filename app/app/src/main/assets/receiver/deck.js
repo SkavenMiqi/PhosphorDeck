@@ -658,9 +658,11 @@ view.addEventListener('keydown',event=>{
 });
 find('.bt-read').onclick=selectTime;
 find('.bt-trayhead small').onclick=()=>{
-  if(traySource==='cloud'&&window.cloudTray?.state?.connected){
+  const st=window.cloudTray?.state;
+  if(traySource==='cloud'&&st?.connected){
     cloudPage=0;cloudSearchOpen=false;
-    window.cloudTray.loadDir('/');
+    const home=st.config?.mode==='webdav'?(st.config.webdavRoot||'/'):(st.config?.baiduRoot||'/Music');
+    window.cloudTray.loadDir(home);
   }
 };
 const traySearchForm=find('.bt-cloud-search-form');
