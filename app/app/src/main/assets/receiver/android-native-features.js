@@ -5,8 +5,12 @@ if(window.AndroidMedia){
   config:async()=>phoneResult(AndroidMedia.aiConfig()),
   save:async input=>phoneResult(AndroidMedia.aiSave(JSON.stringify(input))),
   cancel:async request=>{const id=phoneRequests.get(request);if(id){phoneRequests.delete(request);AndroidMedia.aiCancel(id)}},
-  chat:async (input,onText)=>{
-   const {id}=phoneResult(AndroidMedia.aiStart(JSON.stringify(input)));
+  chat:(input,onText)=>phoneAI(input,onText,false),
+  control:(input,onPart)=>phoneAI(input,onPart,true),
+ };
+ async function phoneAI(input,onText,control){
+   if(phoneRequests.has(input.id)||(control&&!input.id))throw new Error('请求编号无效');
+   const {id}=phoneResult(AndroidMedia.aiStart(JSON.stringify({...input,control})));
    phoneRequests.set(input.id,id);
    try{
     const deadline=Date.now()+120000;
@@ -14,13 +18,18 @@ if(window.AndroidMedia){
      await new Promise(resolve=>setTimeout(resolve,160));
      if(phoneRequests.get(input.id)!==id)throw new Error('已停止回复');
      const value=phoneResult(AndroidMedia.aiPoll(id));
-     if(value.done)return value.content;
+     if(value.done){
+      if(control){
+       if(typeof value.content!=='object'||!value.content)throw new Error('当前安卓端不支持工具调用');
+       if(value.content.content&&!value.content.tool_calls?.length)onText?.(value.content.content);
+      }
+      return value.content;
+     }
      if(value.delta)onText?.(value.delta);
     }
     AndroidMedia.aiCancel(id);throw new Error('AI 请求超时');
-   }finally{phoneRequests.delete(input.id)}
-  },
- };
+   }finally{if(phoneRequests.get(input.id)===id)phoneRequests.delete(input.id)}
+ }
  function updatePhoneEq(){
   try{phoneResult(AndroidMedia.setEq(JSON.stringify({gains:[...eqGains],preamp:eqPreamp,enabled:eqEnabled})))}
   catch(error){aiError=error.message}

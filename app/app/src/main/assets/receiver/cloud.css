@@ -1,0 +1,167 @@
+/* Cloud drive browser & Baidu Netdisk / WebDAV settings in Black Titanium machined style. */
+body:not(.deck-playing) .navigation{padding-right:154px!important}
+.cloud-call{
+  position:fixed;z-index:51;right:max(88px,calc(50% - 456px));bottom:13px;
+  width:60px;height:46px;padding:10px 6px 0;letter-spacing:.08em;
+  color:#d1dfdc;font:600 13px "Segoe UI","Microsoft YaHei",sans-serif;
+  border:1px solid;border-color:#807c73 #100e14 #09080a #595553;border-radius:4px;
+  background:linear-gradient(#605d5c,#343337 14%,#212126 84%,#131318);
+  box-shadow:0 2px 1px #040407,0 0 0 2px #0c0c10,inset 1px 0 #d0b59b12;
+  text-shadow:0 1px #000;white-space:nowrap;touch-action:manipulation;
+}
+.cloud-call::before{
+  content:'';position:absolute;top:5px;left:50%;width:14px;height:3px;margin-left:-7px;border-radius:1px;
+  background:#2a1714;box-shadow:0 0 0 1px #000,0 1px #ffffff12;transition:background .12s,box-shadow .12s;
+}
+.cloud-call[aria-pressed=true]{
+  transform:translateY(2px);color:#f2ffff!important;
+  background:linear-gradient(#256065,#429696 22%,#307679 90%,#27545a)!important;
+  box-shadow:0 0 0 2px #131616,inset 0 4px 5px #0b2427,inset 0 -2px #77c7c2!important;
+}
+.cloud-call[aria-pressed=true]::before{
+  background:linear-gradient(#e4ffff,#6fe6f0);box-shadow:0 0 0 1px #000,0 0 5px #5fe7ff,0 0 10px #43d9ff66;
+}
+body.deck-playing .cloud-call{display:none}
+.deck-dock [data-a=cloud]{color:#8fe8ff}
+
+.cloud-panel{padding-bottom:72px!important}
+.cloud-head-actions{display:flex;align-items:center;gap:8px;margin-left:8px}
+.cloud-head-actions .key{min-height:34px!important;padding:6px 12px!important;font-size:11px!important}
+.cloud-head-actions .key[data-behavior=toggle]{padding-top:12px!important}
+
+.cloud-telemetry{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;
+  margin:10px 0 12px;padding:9px 14px;border-radius:3px;
+  background:radial-gradient(120% 140% at 50% 0,#0b1a1c,#020607);
+  border:1px solid #000;box-shadow:inset 0 2px 6px #000,inset 0 0 18px #2fe0c012,0 1px #ffffff12;
+}
+.cloud-telemetry-info{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 240px}
+.cloud-telemetry-info b{
+  flex:0 0 auto;padding:2px 7px;border-radius:2px;border:1px solid #2b6472;
+  background:#071b22;color:#7cefff;font:600 10px Consolas,'Microsoft YaHei',monospace;letter-spacing:.08em;
+}
+.cloud-telemetry-info span{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:12px Consolas,'Microsoft YaHei',monospace;color:#8ff5dc;text-shadow:0 0 5px #3fe9c466;
+}
+.cloud-cache-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font:11px Consolas,'Microsoft YaHei',monospace;color:#93b6be}
+.cloud-cache-box .key{min-height:28px!important;padding:4px 10px!important;font-size:11px!important}
+.cloud-cache-modes{display:flex;gap:4px}
+.cloud-cache-modes .key[data-behavior=toggle]{padding-top:10px!important;min-height:30px!important;font-size:10px!important}
+.cloud-cache-modes .key[data-behavior=toggle]::before{top:3px;width:10px;margin-left:-5px;height:2px}
+
+.cloud-banner{
+  margin:0 0 10px;padding:9px 12px;border-radius:3px;font-size:12px;line-height:1.5;
+  border:1px solid #000;box-shadow:inset 0 1px 3px #000;
+}
+.cloud-banner.error{background:#231010;border-left:3px solid #ff5a4a;color:#ffafa6}
+.cloud-banner.ok{background:#0b1e1b;border-left:3px solid #4de6b8;color:#9ff7dc}
+
+.cloud-settings{
+  margin:4px 0 14px;padding:14px;border-radius:4px;
+  background:linear-gradient(#12151d,#080a0f);border:1px solid #2b2e37;
+  box-shadow:inset 0 2px 6px #000,0 1px #ffffff10;
+}
+.cloud-mode-tabs{margin-bottom:12px}
+.cloud-form{display:flex;flex-direction:column;gap:10px}
+.cloud-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cloud-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cloud-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.cloud-field span{font:600 10px Consolas,'Microsoft YaHei',monospace;letter-spacing:.1em;color:#d8c49d}
+.cloud-input{
+  width:100%;padding:9px 11px;border-radius:3px;outline:0;
+  background:radial-gradient(120% 140% at 50% 0,#10171d,#030608);
+  border:1px solid #000;box-shadow:inset 0 2px 5px #000,0 1px #ffffff14;
+  color:#e2f6f2;font:12px Consolas,'Microsoft YaHei',monospace;
+}
+.cloud-input:focus{box-shadow:inset 0 2px 5px #000,0 0 0 1px #52d8ef88}
+.cloud-input::placeholder{color:#546c72}
+.cloud-btn-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cloud-btn-row .key{min-height:36px!important;padding:6px 14px!important;font-size:12px!important}
+.cloud-divider{
+  display:flex;align-items:center;gap:10px;margin:4px 0;font-size:11px;color:#78838c;
+}
+.cloud-divider::before,.cloud-divider::after{content:'';flex:1;height:1px;background:#232832}
+
+.cloud-oauth-vfd{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+  padding:14px;border-radius:3px;
+  background:radial-gradient(120% 140% at 50% 0,#0d2024,#030709);
+  border:1px solid #1e4b56;box-shadow:inset 0 2px 8px #000,0 0 18px #3fe9c414;
+}
+.cloud-oauth-info{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 220px}
+.cloud-oauth-info small{font:600 10px Consolas,monospace;letter-spacing:.14em;color:#6fe6f0}
+.cloud-usercode{
+  font:700 28px Consolas,monospace;letter-spacing:.22em;color:#ffb35c;
+  text-shadow:0 0 10px #ff9b3d88;user-select:all;
+}
+.cloud-oauth-info p{margin:0;font:11px Consolas,monospace;color:#8eb7be;word-break:break-all}
+.cloud-qr{width:128px;height:128px;border-radius:4px;background:#fff;padding:5px;border:2px solid #4c626d}
+
+/* Folder browser */
+.cloud-crumbs{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0 10px;padding:7px 10px;border-radius:3px;
+  background:linear-gradient(#090e12,#040709);border:1px solid #000;box-shadow:inset 0 2px 5px #000,0 1px #ffffff12;
+}
+.cloud-crumb-nav{display:flex;gap:6px;flex:0 0 auto}
+.cloud-crumb-nav .key{min-height:30px!important;padding:4px 10px!important;font-size:11px!important}
+.cloud-trail{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0;flex:1}
+.cloud-crumb{
+  background:none;border:1px solid transparent;border-radius:2px;padding:3px 7px;
+  color:#79cad6;font:12px Consolas,'Microsoft YaHei',monospace;
+}
+.cloud-crumb:hover{background:#0e252c;border-color:#2c6674;color:#c9ffff}
+.cloud-crumb.current{color:#ffb35c;font-weight:600;text-shadow:0 0 5px #ff9b3d66}
+.cloud-sep{color:#415660;font:11px Consolas,monospace}
+
+.cloud-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.cloud-toolbar .key{min-height:36px!important;padding:6px 14px!important;font-size:12px!important}
+.cloud-filter{
+  flex:1 1 200px;min-width:140px;padding:8px 12px;border-radius:3px;outline:0;
+  background:repeating-linear-gradient(0deg,#8ff5dc06 0 1px,transparent 1px 3px),radial-gradient(120% 140% at 50% 0,#0b191d,#020608);
+  border:1px solid #000;box-shadow:inset 0 2px 5px #000,0 1px #ffffff14;
+  color:#8ff5dc;font:12px Consolas,'Microsoft YaHei',monospace;
+}
+.cloud-filter::placeholder{color:#4d7a78}
+
+.cloud-section-label{
+  margin:10px 0 6px;font:600 10px Consolas,'Microsoft YaHei',monospace;letter-spacing:.14em;color:#8fa5b5;
+}
+.cloud-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-bottom:12px}
+.cloud-folder-item{
+  display:flex!important;align-items:center;gap:10px;text-align:left;min-height:44px!important;padding:8px 12px!important;
+  background:linear-gradient(#2c3743,#17202b 85%,#101720)!important;
+  border-color:#536678 #121b24 #090e14 #445565!important;
+}
+.cloud-folder-item:hover{filter:brightness(1.12)}
+.cloud-folder-icon{
+  flex:0 0 auto;padding:2px 6px;border-radius:2px;background:#261a0e;border:1px solid #8a5b28;
+  color:#ffb35c;font:700 9px Consolas,monospace;letter-spacing:.08em;
+}
+.cloud-folder-item b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;font-size:13px;color:#e4eceb}
+.cloud-folder-item em{flex:0 0 auto;font:normal 10px Consolas,monospace;color:#66b8c7}
+
+.record-title .cloud-cached-badge,.cloud-cached-badge{
+  flex:0 0 auto!important;width:auto!important;margin-left:8px;padding:2px 8px;border-radius:2px;
+  background:#0a2218;border:1px solid #2b7b57;color:#7df0a2;font:10px Consolas,'Microsoft YaHei',monospace;white-space:nowrap;
+}
+
+.cloud-empty{
+  position:relative;margin:12px 0 0;padding:56px 18px 20px;text-align:center;border-radius:3px;
+  background:radial-gradient(90% 120% at 50% 0,#0c1a1d,#020506 75%);
+  border:1px solid #000;box-shadow:inset 0 2px 8px #000,0 1px #ffffff12;
+  color:#5f8a86;font-size:12px;
+}
+.cloud-empty::before{
+  content:attr(data-code);position:absolute;left:0;right:0;top:16px;
+  font:600 24px Consolas,monospace;letter-spacing:.26em;color:#8ff5dc;text-shadow:0 0 8px #3fe9c4aa;
+}
+
+@media(max-width:680px){
+  .cloud-grid-2,.cloud-grid-3{grid-template-columns:1fr}
+  .cloud-folders{grid-template-columns:1fr}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .cloud-call{height:34px;bottom:8px;padding-top:9px;font-size:11px;right:max(82px,calc(50% - 456px))}
+  .cloud-call::before{top:4px}
+}

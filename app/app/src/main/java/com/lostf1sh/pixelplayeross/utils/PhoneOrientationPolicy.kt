@@ -17,6 +17,12 @@ object PhoneOrientationPolicy : Application.ActivityLifecycleCallbacks {
 
     @SuppressLint("SourceLockedOrientationActivity")
     fun apply(activity: Activity) {
+        if (activity is com.lostf1sh.pixelplayeross.ReceiverActivity) {
+            if (activity.requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            }
+            return
+        }
         val isPhone = activity.resources.configuration.smallestScreenWidthDp < LargeScreenSmallestWidthDp
         val orientation = if (isPhone) {
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT

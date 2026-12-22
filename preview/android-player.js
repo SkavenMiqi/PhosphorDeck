@@ -54,15 +54,18 @@ if(window.AndroidMedia){
    const oldId=diskLibrary.tracks[diskIndex]?.path,wasPlaying=playing;
    playing=state.playing;repeat=state.repeat;shuffle=state.shuffle;
    syncTransport(state.position,state.duration);
-   const index=diskLibrary.tracks.findIndex(track=>track.path===state.mediaId);if(index>=0){diskIndex=index;localName=diskLibrary.tracks[index].title}
+   const index=diskLibrary.tracks.findIndex(track=>track.path===state.mediaId);
+   const currentSong=index>=0?diskLibrary.tracks[index]:songsById.get(state.mediaId);
+   if(index>=0)diskIndex=index;
+   if(currentSong)localName=currentSong.title;
    if(state.ended&&!phoneEnded){phoneEnded=true;albumFinished=currentAlbumTracks().at(-1)?.path===state.mediaId}
    if(!state.ended)phoneEnded=false;
    if(oldId!==state.mediaId||wasPlaying!==playing){
     if(typeof saveSession==='function')saveSession();
-    if(['player','playlist','tracks','albums','scan'].includes(page))render();
+    if(['player','playlist','tracks','albums','scan','cloud'].includes(page))render();
    }
     const title=document.querySelector('.track-name');if(title&&localName&&title.textContent!==localName)title.textContent=localName;
-   const artist=document.querySelector('.track-artist');const current=diskLibrary.tracks[diskIndex];if(artist&&current)artist.textContent=current.artist+' / '+current.album;
+   const artist=document.querySelector('.track-artist');const current=diskLibrary.tracks[diskIndex]||songsById.get(state.mediaId);if(artist&&current)artist.textContent=current.artist+' / '+current.album;
    syncAlbumProgress();
   }catch(error){aiError=error.message}finally{phoneBusy=false}
  }

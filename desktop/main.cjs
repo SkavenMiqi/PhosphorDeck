@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, nativeImage } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, nativeImage, shell } = require('electron');
 const path = require('node:path');
 
 // All writable desktop data stays alongside the project on F:.
@@ -31,6 +31,18 @@ const {NativeAudio}=require('./native-audio.cjs');
 const nativeAudio=new NativeAudio();
 const {MusicAI}=require('./ai.cjs');
 const musicAI=new MusicAI(path.join(isInspection?sessionRoot:dataRoot,'ai-config.json'));
+const {MusicCloud}=require('./cloud.cjs');
+const musicCloud=new MusicCloud(path.join(isInspection?sessionRoot:dataRoot,'cloud-config.json'),path.join(isInspection?sessionRoot:path.resolve(__dirname,'../.cache'),'cloud-audio'));
+ipcMain.handle('cloud:config',()=>musicCloud.publicConfig());
+ipcMain.handle('cloud:save',(_event,input)=>musicCloud.save(input));
+ipcMain.handle('cloud:baidu-device-start',(_event,appKey,secretKey)=>musicCloud.baiduStartDeviceAuth(appKey,secretKey));
+ipcMain.handle('cloud:baidu-device-poll',(_event,deviceCode)=>musicCloud.baiduPollDeviceAuth(deviceCode));
+ipcMain.handle('cloud:list',(_event,dir)=>musicCloud.list(dir));
+ipcMain.handle('cloud:clear-cache',()=>musicCloud.clearCache());
+ipcMain.handle('cloud:open-external',(_event,url)=>{
+ if(typeof url==='string'&&/^https?:\/\//i.test(url))return shell.openExternal(url);
+ throw new Error('仅支持打开 http/https 链接');
+});
 ipcMain.handle('ai:config',()=>musicAI.publicConfig());
 ipcMain.handle('ai:save',(_event,input)=>musicAI.save(input));
 ipcMain.handle('ai:control',(_event,input)=>musicAI.control(input));
@@ -49,7 +61,7 @@ ipcMain.handle('audio:control',(_event,action,value)=>{
  if(action==='stop')return nativeAudio.command(['stop']);
  throw new Error('无效播放命令');
 });
-app.on('before-quit',()=>{clearTimeout(sleepTimer);nativeAudio.close()});
+app.on('before-quit',()=>{clearTimeout(sleepTimer);nativeAudio.close();musicCloud.close()});
 ipcMain.handle('library:load',(_event,current)=>library.restore(current));
 ipcMain.handle('library:cover',async(_event,id)=>{
   try{

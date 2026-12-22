@@ -6,6 +6,10 @@ if(window.AndroidMedia){
   try{const reply=JSON.parse(AndroidMedia.setNoiseReduction(enabled,factor,strength));if(reply.error)throw new Error(reply.error);noiseOn=enabled;noiseFactor=factor;noiseStrength=strength;noiseMessage=enabled?'已开启过采样降噪；最终恢复源采样率。':'降噪已旁路。'}
   catch(error){noiseMessage=error.message}finally{noiseBusy=false}render();
  }
+ window.phoneNoise=Object.freeze({
+  state:()=>({enabled:noiseOn,factor:noiseFactor,strength:noiseStrength,message:noiseMessage}),
+  set:enabled=>configureNoise(enabled,noiseFactor,noiseStrength)
+ });
  render=function(){
   beforeNoisePage();if(page!=='dsp')return;
   screen.replaceChildren();const panel=document.createElement('section');panel.className='eq-panel';

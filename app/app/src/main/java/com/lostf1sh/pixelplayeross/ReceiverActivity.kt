@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.ContentUris
 import android.content.ComponentName
 import android.os.Handler
@@ -19,6 +20,9 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.speech.RecognizerIntent
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.view.WindowManager
 import android.webkit.*
 import android.net.Uri
 import android.graphics.Bitmap
@@ -36,11 +40,19 @@ class ReceiverActivity : Activity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var playbackError: String? = null
     private lateinit var receiverAI: ReceiverAI
+    private lateinit var receiverCloud: ReceiverCloud
     private lateinit var usbOutput: ReceiverUsbOutput
     private lateinit var mechanicalSound: ReceiverMechanicalSound
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         receiverAI=ReceiverAI(this)
+        receiverCloud=ReceiverCloud.getInstance(applicationContext)
         usbOutput=ReceiverUsbOutput(this)
         mechanicalSound=ReceiverMechanicalSound(this)
         controllerFuture = MediaController.Builder(this,
@@ -99,10 +111,24 @@ class ReceiverActivity : Activity() {
             }
         }
         setContentView(web)
+        applyImmersiveLandscape()
         web.loadUrl("https://receiver.local/index.html")
         val permissions = mutableListOf(if(Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
         if(Build.VERSION.SDK_INT >= 33) permissions.add(Manifest.permission.POST_NOTIFICATIONS)
         requestPermissions(permissions.toTypedArray(), 11)
+    }
+    private fun applyImmersiveLandscape() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.let { controller ->
+                controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
+    }
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyImmersiveLandscape()
     }
     private fun sendVoiceResult(text: String, error: String = "") {
         if (isFinishing || isDestroyed) return
@@ -196,6 +222,18 @@ class ReceiverActivity : Activity() {
         @JavascriptInterface fun aiStart(json:String):String = try{JSONObject().put("id",receiverAI.start(JSONObject(json))).toString()}catch(error:Exception){JSONObject().put("error",error.message).toString()}
         @JavascriptInterface fun aiPoll(id:String):String = receiverAI.poll(id).toString()
         @JavascriptInterface fun aiCancel(id:String) = receiverAI.cancel(id)
+        @JavascriptInterface fun cloudCall(reqId:String, action:String, payloadJson:String) {
+            receiverCloud.dispatch(action, payloadJson) { resultJson ->
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) {
+                        web.evaluateJavascript(
+                            "window.__onAndroidCloud && window.__onAndroidCloud(${JSONObject.quote(reqId)},${JSONObject.quote(resultJson)})",
+                            null
+                        )
+                    }
+                }
+            }
+        }
         @JavascriptInterface fun setEq(json:String):String = try{
             check(!usbOutput.isRequested()){ "USB bit-perfect 偏好开启时不允许 EQ，先在 OUT 关闭" }
             val input=JSONObject(json);val values=input.getJSONArray("gains");require(values.length()==10)
@@ -226,7 +264,7 @@ class ReceiverActivity : Activity() {
             val entries=JSONArray(json); require(entries.length() in 1..20000)
             return (0 until entries.length()).map { n ->
                 val entry=entries.getJSONObject(n);val uri=Uri.parse(entry.getString("uri"))
-                require(uri.scheme=="content") { "只允许本地 content URI" }
+                require(uri.scheme=="content" || receiverCloud.isProxyUri(uri)) { "只允许本地音频或网盘代理 URI" }
                 MediaItem.Builder().setMediaId(entry.getString("path")).setUri(uri)
                     .setMediaMetadata(MediaMetadata.Builder().setTitle(entry.optString("title"))
                         .setArtist(entry.optString("artist")).setAlbumTitle(entry.optString("album")).build()).build()

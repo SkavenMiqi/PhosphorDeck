@@ -528,6 +528,25 @@ body.deck-playing>main{display:none}
 #receiver-deck .bt-trayfoot button[data-a=scan]{flex:1}
 #receiver-deck .bt-trayfoot{gap:10px}
 #receiver-deck .bt-trayfoot button{min-height:36px}
+#receiver-deck .bt-traysource{display:flex;gap:5px;flex:none}
+#receiver-deck .bt-traysource button{min-width:0;padding:4px 10px;border-radius:2px;font-weight:600;color:#9dc4c8}
+#receiver-deck .bt-traysource button[aria-pressed=true]{background:linear-gradient(#123238,#1c545b 75%,#143940);color:#ecffff;border-color:#102226 #538a8e #8be2dc #1e4248;box-shadow:inset 0 2px 4px #000b,inset 0 -2px #6fe6f0}
+#receiver-deck .bt-trayhead small{cursor:pointer;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#receiver-deck .bt-trayfoot button[data-a=cloud-play-folder]{flex:1.3;color:#9fffe0}
+#receiver-deck .bt-trayfoot button[data-a=cloud-up],#receiver-deck .bt-trayfoot button[data-a=cloud-refresh],#receiver-deck .bt-trayfoot button[data-a=cloud-settings]{flex:.8}
+#receiver-deck .bt-list button.bt-cloud-dir:before{
+  border-radius:3px;
+  background:
+    linear-gradient(180deg,#f5b963,#a56322) 12% 20%/34% 13% no-repeat,
+    linear-gradient(180deg,#d9943f,#6e3e12 35%,#392008) 10% 30%/80% 52% no-repeat,
+    linear-gradient(160deg,#2b1b0c,#120b05);
+  border:1px solid #b87a34;box-shadow:inset 0 1px #ffd39955,0 1px 3px #000;
+}
+#receiver-deck .bt-list button.bt-cloud-dir b{color:#ffb65c}
+#receiver-deck .bt-list button.bt-cloud-dir span small{color:#d8a96c}
+#receiver-deck .bt-cloud-setup-empty{gap:12px;justify-items:center}
+#receiver-deck .bt-cloud-setup-empty button{padding:8px 18px;border-radius:3px;background:linear-gradient(#1f545c,#14363c);color:#e9ffff;border:1px solid #5ac6cc}
+#receiver-deck #bt-albums [hidden]{display:none!important}
 #receiver-deck .bt-rail .bt-message{color:#c4f0fc}
 #receiver-deck .bt-rail .bt-message.error{color:#ff936a}
 #receiver-deck .bt-rail>span i{display:none}

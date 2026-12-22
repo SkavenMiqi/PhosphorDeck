@@ -2,7 +2,10 @@
 const sessionKey='bt-playback-v1';
 const playback={ids:[],current:'',staged:false,loading:false,revision:0,error:'',ready:false};
 let songsById=new Map(),queueTab='queue',phoneAttached=false;
-const temporarySongs=new Map();
+const temporarySongs=new Map(),cloudSongs=new Map();
+window.registerCloudTracks=function(tracks){
+ for(const song of tracks||[]){if(song?.path){cloudSongs.set(song.path,song);songsById.set(song.path,song)}}
+};
 function savedList(key){
  try{const values=JSON.parse(localStorage.getItem(key));if(Array.isArray(values))return [...new Set(values.filter(id=>typeof id==='string'))]}catch{}
  return [];
@@ -22,7 +25,7 @@ function favoriteBatch(ids,add){
 }
 function saveSession(){
  if(!playback.ready||playback.loading)return;
- const ids=playback.ids.filter(id=>!temporarySongs.has(id));
+ const ids=playback.ids.filter(id=>!temporarySongs.has(id)&&!id.startsWith('cloud:'));
  if(!ids.length){localStorage.removeItem(sessionKey);return}
  const current=ids.includes(playback.current)?playback.current:ids[0];
  const sameTrack=current===playback.current;
@@ -75,6 +78,7 @@ function rebuildSongIndex(){
  songsById=new Map(diskLibrary.tracks.map(song=>[song.path,song]));
  for(const song of [...(diskLibrary.missing||[]),...(diskLibrary.missingClips||[])])if(!libraryEdits.hidden.includes(song.path))songsById.set(song.path,{...song,missing:true});
  for(const [id,song] of temporarySongs)songsById.set(id,song);
+ for(const [id,song] of cloudSongs)songsById.set(id,song);
 }
 function isPlayable(id){const song=songsById.get(id);return !!song&&!song.missing}
 function availableTrack(ids,current){
@@ -197,7 +201,7 @@ async function startQueued(id,position=0,{direction=1,automatic=false}={}){
  const revision=++playback.revision;
  playback.loading=true;playback.error='';
  try{
-  while(!song.file&&window.musicLibrary?.checkTrack){
+  while(!song.file&&!song.cloud&&window.musicLibrary?.checkTrack){
    const checked=await window.musicLibrary.checkTrack(song.sourceId||id);
    if(revision!==playback.revision)return;
    if(checked.library)installLibrary(checked.library,false);

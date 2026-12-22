@@ -43,3 +43,12 @@ contextBridge.exposeInMainWorld('musicLibrary',{
     return ()=>ipcRenderer.removeListener('library:progress',listener);
   },
 });
+contextBridge.exposeInMainWorld('musicCloud',{
+  config:()=>ipcRenderer.invoke('cloud:config'),
+  save:input=>ipcRenderer.invoke('cloud:save',input),
+  baiduDeviceStart:(appKey,secretKey)=>ipcRenderer.invoke('cloud:baidu-device-start',appKey,secretKey),
+  baiduDevicePoll:deviceCode=>ipcRenderer.invoke('cloud:baidu-device-poll',deviceCode),
+  list:dir=>ipcRenderer.invoke('cloud:list',dir),
+  clearCache:()=>ipcRenderer.invoke('cloud:clear-cache'),
+  openExternal:url=>ipcRenderer.invoke('cloud:open-external',url),
+});

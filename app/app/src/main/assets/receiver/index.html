@@ -221,11 +221,22 @@ setInterval(()=>{
           </div>
         </div>
         <section id="bt-albums" aria-label="选择专辑" hidden>
-          <div class="bt-trayhead"><strong>选择专辑</strong><small>CD CHANGER</small><button data-a="close" aria-label="关闭专辑列表">返回</button></div>
+          <div class="bt-trayhead">
+            <div class="bt-traysource" role="group" aria-label="碟仓音源">
+              <button data-a="tray-local" aria-pressed="true">本地碟仓</button>
+              <button data-a="tray-cloud" aria-pressed="false">百度网盘</button>
+            </div>
+            <small>CD CHANGER</small>
+            <button data-a="close" aria-label="关闭专辑列表">返回</button>
+          </div>
           <div class="bt-list"></div>
           <div class="bt-trayfoot">
             <button data-a="back" aria-label="上一页">◀</button>
             <button data-a="folder">导入音乐</button><button data-a="scan">添加文件夹</button>
+            <button data-a="cloud-up" hidden>↑ 上级</button>
+            <button data-a="cloud-play-folder" hidden>▶ 整夹播放</button>
+            <button data-a="cloud-refresh" hidden>刷新</button>
+            <button data-a="cloud-settings" hidden>设置</button>
             <button data-a="more" aria-label="下一页">▶</button>
           </div>
           <output aria-live="polite"></output>
@@ -254,6 +265,7 @@ setInterval(()=>{
   <button data-a="albums">专辑库</button>
   <button data-a="tracks">全部曲目</button>
   <button data-a="queue">播放队列</button>
+  <button data-a="cloud" title="百度网盘 / WebDAV 文件夹听歌">网盘</button>
   <button data-a="range" hidden>1–12</button>
   <output class="deck-position">00:00</output>
   <input class="deck-progress" type="range" min="0" step=".01" max="1" value="0" aria-label="播放进度" disabled>
@@ -265,4 +277,12 @@ setInterval(()=>{
 </div>
 </section>
 <script src="deck.js"></script>
+<link rel="stylesheet" href="ai-panel.css">
+<script src="receiver-control.js"></script>
+<script src="receiver-assistant.js"></script>
+<script src="ai-panel.js"></script>
+<link rel="stylesheet" href="cloud.css">
+<script src="cloud.js"></script>
+<link rel="stylesheet" href="station.css">
+<script src="station.js"></script>
 </html>

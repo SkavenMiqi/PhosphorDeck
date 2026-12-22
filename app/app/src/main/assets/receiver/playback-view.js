@@ -132,7 +132,7 @@ function renderPlayback(){
  source.textContent=song?.missing?'MISS':song||objectUrl||nativePath?'LOCAL':'IDLE';
  state.textContent=playing?'PLAY':'PAUSE';state.className=playing?'running':'idle';rpt.textContent=repeat?'RPT':'—';
  document.querySelector('.queue-mini')?.remove();
- const browse=['tracks','albums','playlist','scan'].includes(page);
+ const browse=['tracks','albums','playlist','scan','cloud'].includes(page);
  document.querySelector('.body').classList.toggle('with-mini',!!song&&browse);
  if(song&&browse)bottomNavigation.before(miniReceiver(song));
  const note=document.querySelector('.note');

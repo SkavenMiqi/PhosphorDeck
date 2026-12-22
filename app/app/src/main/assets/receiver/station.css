@@ -1,0 +1,224 @@
+/* Secondary screens: machined plates, silk-screen legends, lamps and VFD readouts. */
+:root{--st-amber:#ffb35c;--st-orange:#ff6a1a;--st-cyan:#6fe6f0;--st-ice:#bfefff;--st-green:#7df07a;--st-red:#ff3b3b}
+
+/* Fill the bezel so short pages never expose the bare chassis below. */
+body:not(.deck-playing) main{display:flex;flex-direction:column}
+body:not(.deck-playing) main>.body{flex:1 0 auto;display:flex;flex-direction:column;
+  background:radial-gradient(120% 70% at 50% 0,#14161d,#08090d 70%)!important}
+body:not(.deck-playing) #screen{flex:1 0 auto;display:flex;flex-direction:column}
+body:not(.deck-playing) #screen>.st-plate:last-child{flex:1 0 auto}
+
+/* Plate: machined bevel, brushed grain and four countersunk screws. */
+body:not(.deck-playing) .st-plate{
+  position:relative;padding:20px 26px 22px;border-radius:4px;
+  background:
+    repeating-linear-gradient(90deg,#ffffff03 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,#ffffff0a,transparent 40px),
+    linear-gradient(134deg,#2c2b31,#14151c 35%,#090b10 80%,#15151a);
+  border:2px solid;border-color:#5b5a63 #18161a #070708 #47434c;
+  box-shadow:inset 0 1px #c9c2b833,inset 0 -1px #0008,inset 0 0 0 1px #0006,0 0 0 1px #000,0 4px 8px #000c;
+}
+body:not(.deck-playing) #screen.st-browse{margin-top:6px}
+.st-screw{position:absolute;width:9px;height:9px;border-radius:50%;pointer-events:none;
+  background:linear-gradient(var(--r,35deg),transparent 42%,#1a1a1d 43% 57%,transparent 58%),radial-gradient(circle at 35% 30%,#d8d3cb,#77736f 45%,#38363a 75%);
+  box-shadow:0 0 0 1px #060607,0 1px #ffffff1c,inset 0 -1px 1px #0009}
+.st-screw.tl{top:6px;left:7px;--r:35deg}.st-screw.tr{top:6px;right:7px;--r:115deg}
+.st-screw.bl{bottom:6px;left:7px;--r:160deg}.st-screw.br{bottom:6px;right:7px;--r:70deg}
+
+/* Head strip: engraved title, status lamp and model plate. */
+body:not(.deck-playing) .st-plate>.eq-head,body:not(.deck-playing) #screen.st-browse>.title{
+  position:relative;display:flex;align-items:center;gap:10px;min-height:30px;margin:0 0 10px;padding:0 0 9px;
+  color:#e0c79a!important;font:600 11px 'Segoe UI','Microsoft YaHei',sans-serif;letter-spacing:.12em;text-shadow:0 -1px #000,0 1px #ffffff12;
+  border-bottom:1px solid #000;box-shadow:0 1px #ffffff14}
+body:not(.deck-playing) #screen.st-browse>.title small{font:11px Consolas,monospace;color:var(--st-cyan);text-shadow:0 0 5px #3fe9c477;margin-left:8px}
+body:not(.deck-playing) #screen.st-browse>.title .key{min-height:30px;padding:4px 10px;font-size:11px}
+body:not(.deck-playing) .st-plate>.eq-head~.eq-head{margin-top:18px}
+body:not(.deck-playing) .st-plate>.eq-head>span:not(.st-code){flex:0 1 auto}
+.st-code{margin-left:auto;display:flex;align-items:center;gap:7px;font:normal 9px Consolas,monospace;letter-spacing:.18em;color:#8d8a86;text-shadow:none}
+.st-code b{padding:2px 6px;border:1px solid #6d6a66;border-radius:2px;color:#d7d1c4;font-weight:600;letter-spacing:.08em;
+  background:linear-gradient(#3a383c,#1b1a1e);box-shadow:inset 0 1px #ffffff1a,0 1px #000}
+.st-plate>.eq-head .key{margin-left:12px}
+.st-lamp{flex:0 0 auto;width:8px;height:8px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#7a3b30,#3a1612 60%,#1d0a08);box-shadow:0 0 0 1px #000,0 1px #ffffff1a,inset 0 1px 1px #0008}
+.st-lamp[data-state=on]{background:radial-gradient(circle at 35% 30%,#f4fff0,#8cff83 35%,#2bb336 75%);box-shadow:0 0 0 1px #000,0 0 6px #63ff6a,0 0 12px #3cff5266}
+.st-lamp[data-state=live]{background:radial-gradient(circle at 35% 30%,#fff6e8,#ffb35c 35%,#d85a0e 75%);box-shadow:0 0 0 1px #000,0 0 6px #ff9b3d;animation:st-breathe 1.6s ease-in-out infinite}
+@keyframes st-breathe{50%{filter:brightness(.45);box-shadow:0 0 0 1px #000,0 0 2px #ff9b3d55}}
+
+/* Latched keys carry an indicator lamp that mirrors aria-pressed. */
+.st-plate .key[data-behavior=toggle],.st-plate .record-tabs button[data-behavior=toggle],body:not(.deck-playing) .navigation .key{position:relative}
+.st-plate .key[data-behavior=toggle]::before,.st-plate .record-tabs button[data-behavior=toggle]::before,body:not(.deck-playing) .navigation .key::before{
+  content:'';position:absolute;top:5px;left:50%;width:14px;height:3px;margin-left:-7px;border-radius:1px;
+  background:#2a1714;box-shadow:0 0 0 1px #000,0 1px #ffffff12;transition:background .12s,box-shadow .12s}
+.st-plate .key[data-behavior=toggle][aria-pressed=true]::before{background:linear-gradient(#e9ffe4,#73f26e);box-shadow:0 0 0 1px #000,0 0 5px #6dff6a,0 0 10px #48ff5a55}
+.st-plate .record-tabs button[data-behavior=toggle][aria-pressed=true]::before,body:not(.deck-playing) .navigation .key[aria-pressed=true]::before{
+  background:linear-gradient(#e4ffff,#6fe6f0);box-shadow:0 0 0 1px #000,0 0 5px #5fe7ff,0 0 10px #43d9ff66}
+.st-plate .eq-actions .key[data-behavior=toggle][aria-pressed=true]::before{background:linear-gradient(#fff2d6,#ffad4a);box-shadow:0 0 0 1px #000,0 0 5px #ff9e3d,0 0 10px #ff8a2a55}
+.st-plate .eq-head .key[data-behavior=toggle],.st-plate .key[data-behavior=toggle],.st-plate .record-tabs button[data-behavior=toggle]{padding-top:13px}
+body:not(.deck-playing) .navigation .key{padding-top:12px!important;transition:transform .05s,box-shadow .05s,filter .1s}
+body:not(.deck-playing) .navigation .key:not([aria-pressed=true]):hover{filter:brightness(1.12)}
+.st-plate>.key,.st-plate .eq-actions .key,.st-plate .library-actions .key{min-height:42px;font:600 12px 'Segoe UI','Microsoft YaHei',sans-serif;letter-spacing:.1em}
+.st-plate>.key{min-width:120px;padding-inline:18px;margin-right:8px}
+.st-plate .eq-actions .key{padding-top:9px;letter-spacing:.14em;font-weight:600}
+.st-plate .key:disabled::before{display:none}
+
+/* Momentary caps: crisp travel on press, never latched. */
+.st-plate .key{transition:transform .05s,box-shadow .05s,filter .1s}
+.st-plate .key[data-behavior=action]:not(:disabled):hover{filter:brightness(1.12)}
+
+/* ---- EQ ---- */
+body[data-station-page=eq] .eq-legend{display:flex;align-items:center;gap:12px;margin:8px 2px 0;font:9px Consolas,monospace;letter-spacing:.14em;color:#7f9bb2}
+body[data-station-page=eq] .eq-legend>span:first-child{margin-right:auto}
+.st-headroom{padding:2px 8px;border-radius:2px;background:#03070a;border:1px solid #000;box-shadow:inset 0 1px 2px #000,0 1px #ffffff12;letter-spacing:.08em}
+.st-headroom[data-state=safe]{color:#6fe0c3;text-shadow:0 0 4px #43e6b955}
+.st-headroom[data-state=near]{color:var(--st-amber);text-shadow:0 0 4px #ffaa4d66}
+.st-headroom[data-state=clip]{color:#ff5a4a;text-shadow:0 0 5px #ff3b3b99;animation:st-breathe 1s ease-in-out infinite}
+body:not(.deck-playing) .st-plate .eq-bank{position:relative;height:164px!important;margin-top:6px!important;padding-top:8px!important;padding-bottom:6px!important;padding-left:46px!important;padding-right:18px!important;
+  background:
+    linear-gradient(#ffffff06,transparent 30%),
+    repeating-linear-gradient(90deg,transparent 0 3px,#0003 3px 4px),
+    linear-gradient(170deg,#0b1424,#03070d 70%)!important;
+  border:3px solid;border-color:#06080c #59616d #6b737e #0b0d12!important;border-radius:3px;
+  box-shadow:inset 0 6px 12px #000,inset 0 0 40px #1b4b8a22!important}
+.st-scale{position:absolute;left:6px;top:calc(var(--st-top,40px) - 6px);height:calc(var(--st-travel,140px) + 12px);width:34px;
+  display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;
+  font:9px Consolas,monospace;color:#7fa6c4;text-align:right}
+.st-scale span{position:relative;line-height:12px;padding-right:9px}
+.st-scale span::after{content:'';position:absolute;right:0;top:6px;width:6px;height:1px;background:#7fa6c4}
+.st-scale span:nth-child(3){color:var(--st-amber)}
+.st-scale span:nth-child(3)::after{background:var(--st-amber);width:8px;right:-2px}
+.st-curve{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
+.st-curve .st-zero{stroke:#ffb35c66;stroke-width:1;stroke-dasharray:3 4;fill:none}
+.st-curve .st-line{stroke:#7cefff;stroke-width:2;fill:none;filter:drop-shadow(0 0 3px #4fd9ff)}
+.st-curve .st-area{fill:url(#st-fill);stroke:none}
+.st-curve .st-nodes circle{fill:#e6fdff;filter:drop-shadow(0 0 3px #7cefff)}
+.st-curve.bypass .st-line{stroke:#5d6b78;filter:none;stroke-dasharray:4 3}
+.st-curve.bypass .st-area{opacity:.15}.st-curve.bypass .st-nodes circle{fill:#5d6b78;filter:none}
+body:not(.deck-playing) .st-plate .eq-band{z-index:1}
+body:not(.deck-playing) .st-plate .eq-band input{height:108px!important}
+body:not(.deck-playing) .st-plate .eq-band:before{opacity:.35;top:22px!important;bottom:18px!important}
+body:not(.deck-playing) .st-plate .eq-band output{min-width:34px;padding:2px 3px;text-align:center;border-radius:2px;
+  background:#05080a;border:1px solid #000;box-shadow:inset 0 1px 2px #000,0 1px #ffffff10;
+  font:11px Consolas,monospace!important;color:var(--st-amber)!important;text-shadow:0 0 4px #ff9b3d77}
+body:not(.deck-playing) .st-plate .eq-band input::-webkit-slider-thumb{width:26px;height:14px;transform:translateX(-10.5px);cursor:grab;
+  background:
+    repeating-linear-gradient(transparent 0 2px,#0007 2px 3px) 4px 3px/18px 8px no-repeat,
+    linear-gradient(90deg,#33373c,#c9cdd0 18%,#f2f2ee 45%,#9aa0a5 70%,#3a3e44);
+  border:1px solid #050607;border-radius:2px;box-shadow:0 3px 4px #000,0 0 0 1px #ffffff14,inset 0 1px #fff8}
+body:not(.deck-playing) .st-plate .eq-band input:active::-webkit-slider-thumb{cursor:grabbing;box-shadow:0 1px 2px #000,0 0 8px #7cefff88,inset 0 1px #fff8}
+.st-hz{font:9px Consolas,monospace;letter-spacing:.06em;color:#9cc4dc}
+.st-hz::after{content:' Hz';color:#56718a;font-size:7px}
+body:not(.deck-playing) .st-plate .preamp-row{position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:2px 14px;align-items:center;margin:8px 0 4px;padding:6px 14px 5px;
+  background:linear-gradient(#0a0d12,#06080b);border:1px solid #000;border-radius:3px;box-shadow:inset 0 2px 4px #000,0 1px #ffffff12}
+.st-plate .preamp-row>span{font:600 10px 'Segoe UI','Microsoft YaHei',sans-serif;letter-spacing:.14em;color:#d8c49d}
+.st-plate .preamp-row output{min-width:64px;text-align:center;padding:2px 6px;background:#030506;border:1px solid #000;box-shadow:inset 0 1px 2px #000;font:12px Consolas,monospace;color:var(--st-amber)!important;text-shadow:0 0 4px #ff9b3d77}
+.st-plate .preamp-row input{appearance:none;height:20px;background:none;margin:0}
+.st-plate .preamp-row input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#3a2a14,#b7863f);box-shadow:0 0 0 1px #000,0 1px #ffffff18}
+.st-plate .preamp-row input::-webkit-slider-thumb{appearance:none;width:12px;height:20px;margin-top:-8px;border-radius:2px;cursor:grab;
+  background:repeating-linear-gradient(90deg,transparent 0 2px,#0006 2px 3px) 3px 5px/6px 10px no-repeat,linear-gradient(#f0eee8,#9a9ea3 50%,#4a4d52);
+  border:1px solid #050607;box-shadow:0 2px 3px #000,inset 0 1px #fff9}
+.st-ticks{grid-column:3;display:flex;justify-content:space-between;margin-top:-2px;padding:0 3px;font:8px Consolas,monospace;color:#6f7f8f;pointer-events:none}
+.st-ticks span{position:relative;padding-top:5px}
+.st-ticks span::before{content:'';position:absolute;top:0;left:50%;width:1px;height:4px;background:#6f7f8f}
+.st-ticks span:last-child{color:var(--st-amber)}
+
+/* ATE / PMEQ Audiophile reference preset strip (PAW Gold inspired gold/amber accents). */
+body[data-station-page=eq] .eq-panel.st-plate{padding-top:13px;padding-bottom:62px;margin-top:6px}
+body[data-station-page=eq] .eq-actions{margin-top:7px!important}
+body[data-station-page=eq] .eq-actions .key{min-height:34px!important;padding-top:10px!important;padding-bottom:4px!important}
+.st-ate-section{margin-top:7px;padding-top:7px;border-top:1px solid #000;box-shadow:0 -1px #ffffff12 inset}
+.st-ate-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.st-ate-head span{font:600 9px Consolas,'Microsoft YaHei',monospace;letter-spacing:.12em;color:#e0bc78;text-shadow:0 0 4px #ffb35c44}
+.st-auto-preamp{min-height:24px!important;padding:2px 10px!important;font:600 10px 'Segoe UI','Microsoft YaHei',sans-serif!important;letter-spacing:.08em;
+  color:#ffd591!important;background:linear-gradient(#4c3c24,#281e11 85%,#19120a)!important;border-color:#9e7a42 #140f08 #0a0704 #705730!important}
+.st-ate-bank{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.st-ate-key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:36px!important;padding:9px 4px 4px!important;
+  background:linear-gradient(#35322e,#1e1d20 15%,#141418 88%,#0e0e11)!important;
+  border-color:#7d6b4d #121010 #070607 #524738!important;color:#d6c7a9!important}
+.st-ate-key b{font:700 10px Consolas,monospace;letter-spacing:.12em;color:#ecd29c}
+.st-ate-key small{font:9px 'Microsoft YaHei',sans-serif;color:#8e887c}
+.st-ate-key[aria-pressed=true]{background:linear-gradient(#261e12,#3b2c17 75%,#241b0f)!important;border-color:#1c140a #6f542d #e0a94f #3e2e18!important;
+  box-shadow:inset 0 3px 5px #000c,inset 0 -2px #eab14d!important}
+.st-ate-key[aria-pressed=true]::before{background:linear-gradient(#fff6dc,#ffb547)!important;box-shadow:0 0 0 1px #000,0 0 6px #ffae3b,0 0 12px #ff912466!important}
+.st-ate-key[aria-pressed=true] b{color:#ffe4a3;text-shadow:0 0 6px #ffb04288}
+.st-ate-key[aria-pressed=true] small{color:#e0c08a}
+
+/* ---- DSP signal chain ---- */
+.st-chain{display:flex;align-items:center;gap:0;margin:16px 0 8px;padding:14px 16px;border-radius:3px;
+  background:linear-gradient(#04080c,#071018);border:1px solid #000;box-shadow:inset 0 2px 6px #000,0 1px #ffffff12}
+.st-node{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 7px;border-radius:2px;
+  border:1px solid #1c2a36;background:linear-gradient(#0a131c,#060b10);transition:border-color .2s,box-shadow .2s}
+.st-node b{font:600 14px Consolas,monospace;letter-spacing:.08em;color:#2f4a5c}
+.st-node small{font-size:10px;color:#4e6272;white-space:nowrap}
+.st-dot{position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:#2a1714;box-shadow:0 0 0 1px #000}
+.st-node[data-state=on]{border-color:#2f6f80;box-shadow:inset 0 0 12px #3fd2ff22}
+.st-node[data-state=on] b{color:var(--st-cyan);text-shadow:0 0 6px #4fe4ff99}
+.st-node[data-state=on] small{color:#9fc7d4}
+.st-node[data-state=on] .st-dot{background:#7df07a;box-shadow:0 0 0 1px #000,0 0 5px #6dff6a}
+.st-arrow{flex:0 0 22px;height:2px;position:relative;background:#1d2b36}
+.st-arrow::after{content:'';position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left:6px solid #1d2b36;border-right:0}
+.st-arrow.on{background:linear-gradient(90deg,#2a7f92,#7cefff);background-size:200% 100%;animation:st-flow 1.2s linear infinite}
+.st-arrow.on::after{border-left-color:#7cefff}
+@keyframes st-flow{from{background-position:100% 0}to{background-position:-100% 0}}
+
+/* ---- VFD readouts ---- */
+.st-vfd,#screen .st-plate #scan-progress.st-vfd{margin:12px 0;padding:10px 14px!important;border-radius:3px;
+  background:radial-gradient(120% 140% at 50% 0,#0b1a1c,#020607)!important;border:1px solid #000!important;
+  box-shadow:inset 0 2px 6px #000,inset 0 0 18px #2fe0c014,0 1px #ffffff12!important;
+  font:12px Consolas,'Microsoft YaHei',monospace!important;color:#8ff5dc!important;text-shadow:0 0 5px #3fe9c477;letter-spacing:.04em}
+.st-vfd-list{margin:16px 0!important;padding:6px 16px;border-radius:3px;gap:0!important;
+  background:radial-gradient(120% 140% at 50% 0,#0b1a1c,#020607);border:1px solid #000;box-shadow:inset 0 2px 6px #000,inset 0 0 22px #2fe0c010,0 1px #ffffff12}
+.st-vfd-list dt,.st-vfd-list dd{padding:8px 0;border-bottom:1px dashed #12302e}
+.st-vfd-list dt:nth-last-of-type(1),.st-vfd-list dd:last-of-type{border-bottom:0}
+.st-vfd-list dt{font:600 10px 'Segoe UI','Microsoft YaHei',sans-serif;letter-spacing:.14em;color:#d8c49d!important;text-shadow:0 -1px #000}
+.st-vfd-list dd{font:13px Consolas,'Microsoft YaHei',monospace;color:#8ff5dc!important;text-shadow:0 0 5px #3fe9c466}
+
+/* ---- Output ---- */
+.st-field{font:600 10px 'Segoe UI','Microsoft YaHei',sans-serif!important;letter-spacing:.1em;color:#d8c49d!important}
+.st-plate .output-select{appearance:none;margin-top:8px;padding:11px 40px 11px 14px!important;border-radius:3px;cursor:pointer;
+  background:linear-gradient(45deg,transparent 50%,#ffb35c 50%) calc(100% - 20px) 50%/6px 6px no-repeat,linear-gradient(135deg,#ffb35c 50%,transparent 50%) calc(100% - 14px) 50%/6px 6px no-repeat,radial-gradient(120% 140% at 50% 0,#14130e,#050504)!important;
+  border:1px solid #000!important;box-shadow:inset 0 2px 5px #000,0 1px #ffffff14;
+  font:13px Consolas,'Microsoft YaHei',monospace!important;color:var(--st-amber)!important;text-shadow:0 0 5px #ff9b3d66;letter-spacing:.04em}
+.st-plate .output-select option{background:#0b0b09;color:#ffcf96}
+.st-field:has(.st-switch){display:flex!important;align-items:center;gap:12px;font-weight:400!important;letter-spacing:.02em}
+.st-switch{appearance:none;flex:0 0 auto;position:relative;width:40px;height:20px;margin:0 14px 0 0;border-radius:3px;cursor:pointer;
+  background:linear-gradient(#050607,#15171b);border:1px solid #000;box-shadow:inset 0 2px 3px #000,0 1px #ffffff18}
+.st-switch::before{content:'';position:absolute;top:2px;left:2px;width:17px;height:14px;border-radius:2px;transition:left .12s;
+  background:repeating-linear-gradient(90deg,transparent 0 2px,#0005 2px 3px) 4px 3px/9px 8px no-repeat,linear-gradient(#efede7,#9a9da2 55%,#4b4e53);
+  box-shadow:0 1px 2px #000,inset 0 1px #fff9}
+.st-switch::after{content:'';position:absolute;top:7px;right:-14px;width:6px;height:6px;border-radius:50%;background:#2a1714;box-shadow:0 0 0 1px #000}
+.st-switch:checked::before{left:19px}
+.st-switch:checked::after{background:#7df07a;box-shadow:0 0 0 1px #000,0 0 5px #6dff6a}
+.st-field:has(.st-switch){padding-right:16px}
+
+/* Browse VFD search & queue strip. */
+#screen.st-browse .search{margin:10px 0;padding:12px 14px!important;border-radius:3px;
+  background:repeating-linear-gradient(0deg,#8ff5dc06 0 1px,transparent 1px 3px),radial-gradient(120% 140% at 50% 0,#0b191d,#020608)!important;
+  border:1px solid #000!important;box-shadow:inset 0 2px 6px #000,inset 0 0 16px #2fe0c012,0 1px #ffffff14;
+  font:13px Consolas,'Microsoft YaHei',monospace!important;color:#8ff5dc!important;caret-color:var(--st-amber)}
+#screen.st-browse .search::placeholder{color:#4d7a78}
+#screen.st-browse .search:focus{box-shadow:inset 0 2px 6px #000,inset 0 0 20px #3fe9c422,0 0 0 1px #4fd9ff66}
+#screen.st-browse .queue-strip{margin:10px 0 4px;padding:8px 12px;border-radius:3px;
+  background:linear-gradient(#090e12,#040709);border:1px solid #000;box-shadow:inset 0 2px 4px #000,0 1px #ffffff12;
+  font:11px Consolas,'Microsoft YaHei',monospace;color:#8fb8c4}
+
+/* Empty library: changer display with no disc loaded. */
+#screen p.st-empty{position:relative;margin:14px 0 0;padding:58px 20px 22px;text-align:center;border-radius:3px;
+  background:radial-gradient(90% 120% at 50% 0,#0c1a1d,#020506 75%);border:1px solid #000;
+  box-shadow:inset 0 2px 8px #000,inset 0 0 30px #2fe0c00d,0 1px #ffffff12;color:#5f8a86;font-size:12px;letter-spacing:.06em}
+#screen p.st-empty::before{content:attr(data-code);position:absolute;left:0;right:0;top:16px;
+  font:600 26px Consolas,monospace;letter-spacing:.3em;color:#8ff5dc;text-shadow:0 0 8px #3fe9c4aa;animation:st-blink 2.4s steps(1) infinite}
+#screen p.st-empty::after{content:'';position:absolute;left:50%;top:10px;width:180px;margin-left:-90px;height:44px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,#8ff5dc0a 0 2px,transparent 2px 4px)}
+@keyframes st-blink{80%{opacity:.25}}
+
+/* Body copy reads as a printed spec sheet, not flat UI text. */
+body:not(.deck-playing) .st-plate>.eq-status{color:#9aa3ab;font-size:11px;line-height:1.75;padding-left:12px;border-left:2px solid #2a2c33}
+
+@media(prefers-reduced-motion:reduce){.st-lamp[data-state=live],.st-headroom[data-state=clip],.st-arrow.on,#screen p.st-empty::before{animation:none}}
+@media(max-width:520px){
+  body:not(.deck-playing) .st-plate{padding:16px 14px 18px}
+  .st-code span{display:none}
+  body:not(.deck-playing) .st-plate .eq-bank{padding-left:38px!important;padding-right:6px!important}
+  .st-scale{width:28px;left:4px}
+  .st-chain{padding:10px 6px}.st-arrow{flex-basis:10px}.st-node b{font-size:11px}.st-node small{font-size:9px}
+}
