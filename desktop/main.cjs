@@ -38,6 +38,7 @@ ipcMain.handle('cloud:save',(_event,input)=>musicCloud.save(input));
 ipcMain.handle('cloud:baidu-device-start',(_event,appKey,secretKey)=>musicCloud.baiduStartDeviceAuth(appKey,secretKey));
 ipcMain.handle('cloud:baidu-device-poll',(_event,deviceCode)=>musicCloud.baiduPollDeviceAuth(deviceCode));
 ipcMain.handle('cloud:list',(_event,dir)=>musicCloud.list(dir));
+ipcMain.handle('cloud:search',(_event,keyword,dir)=>musicCloud.search(keyword,dir));
 ipcMain.handle('cloud:clear-cache',()=>musicCloud.clearCache());
 ipcMain.handle('cloud:open-external',(_event,url)=>{
  if(typeof url==='string'&&/^https?:\/\//i.test(url))return shell.openExternal(url);

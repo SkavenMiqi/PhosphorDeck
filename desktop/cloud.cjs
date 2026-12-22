@@ -10,17 +10,107 @@ const AUDIO_EXTS = new Set([
   '.mp3', '.flac', '.wav', '.m4a', '.aac', '.ogg', '.opus',
   '.wma', '.ape', '.alac', '.aiff', '.aif', '.wv', '.dff', '.dsf',
 ]);
+const COVER_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+const COVER_PRIORITY = ['cover', 'folder', 'front', 'album', 'artwork', 'folder_cover'];
 const MIME_BY_EXT = {
   '.mp3': 'audio/mpeg', '.flac': 'audio/flac', '.wav': 'audio/wav',
   '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.ogg': 'audio/ogg',
   '.opus': 'audio/opus', '.wma': 'audio/x-ms-wma', '.ape': 'audio/x-ape',
   '.aiff': 'audio/aiff', '.aif': 'audio/aiff', '.wv': 'audio/wavpack',
   '.alac': 'audio/mp4', '.dff': 'audio/dsd', '.dsf': 'audio/dsd',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp',
 };
 const BAIDU_UA = 'pan.baidu.com';
 
 function isAudioName(name) {
   return AUDIO_EXTS.has(path.extname(name || '').toLowerCase());
+}
+function isCoverName(name) {
+  return COVER_EXTS.has(path.extname(name || '').toLowerCase());
+}
+function coverRank(name) {
+  const stem = path.basename(name || '', path.extname(name || '')).toLowerCase();
+  const idx = COVER_PRIORITY.indexOf(stem);
+  return idx >= 0 ? idx : 99;
+}
+function decodeTextBuffer(buf) {
+  if (!buf || !buf.length) return '';
+  if (buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) return buf.subarray(3).toString('utf8');
+  const utf8 = buf.toString('utf8');
+  if (!utf8.includes('\uFFFD')) return utf8;
+  try { return new TextDecoder('gb18030').decode(buf); } catch { return utf8; }
+}
+function parseCueTimestamp(raw) {
+  const m = String(raw || '').trim().match(/^(\d+):(\d+):(\d+)$/);
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2]) + Number(m[3]) / 75;
+}
+function parseCueSheet(text, cueFilename, dirTracks) {
+  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+  let albumTitle = path.basename(cueFilename, path.extname(cueFilename));
+  let albumArtist = '';
+  let currentFile = '';
+  let currentTrack = null;
+  const rawTracks = [];
+  const unquote = s => String(s || '').trim().replace(/^"(.*)"$/, '$1').trim();
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    let m;
+    if ((m = line.match(/^FILE\s+(?:"([^"]+)"|(\S+))/i))) {
+      currentFile = m[1] || m[2] || '';
+      currentTrack = null;
+    } else if ((m = line.match(/^TRACK\s+(\d+)\s+AUDIO/i))) {
+      currentTrack = { number: Number(m[1]), file: currentFile, title: '', artist: '', start: null };
+      rawTracks.push(currentTrack);
+    } else if ((m = line.match(/^TITLE\s+(.+)$/i))) {
+      if (currentTrack) currentTrack.title = unquote(m[1]);
+      else albumTitle = unquote(m[1]) || albumTitle;
+    } else if ((m = line.match(/^PERFORMER\s+(.+)$/i))) {
+      if (currentTrack) currentTrack.artist = unquote(m[1]);
+      else albumArtist = unquote(m[1]);
+    } else if (currentTrack && (m = line.match(/^INDEX\s+01\s+(\d+:\d+:\d+)/i))) {
+      currentTrack.start = parseCueTimestamp(m[1]);
+    }
+  }
+  const valid = rawTracks.filter(t => t.start !== null);
+  if (!valid.length || !dirTracks.length) return [];
+  const findAudio = fileRef => {
+    const refBase = path.basename(String(fileRef || '').replaceAll('\\', '/')).toLowerCase();
+    const refStem = refBase.replace(/\.[^.]+$/, '');
+    const cueStem = path.basename(cueFilename, path.extname(cueFilename)).toLowerCase();
+    return dirTracks.find(t => (t.filename || '').toLowerCase() === refBase)
+      || dirTracks.find(t => path.basename(t.filename || '', path.extname(t.filename || '')).toLowerCase() === refStem)
+      || dirTracks.find(t => path.basename(t.filename || '', path.extname(t.filename || '')).toLowerCase() === cueStem)
+      || (dirTracks.length === 1 ? dirTracks[0] : null);
+  };
+  const out = [];
+  for (let i = 0; i < valid.length; i++) {
+    const cur = valid[i];
+    const source = findAudio(cur.file);
+    if (!source) continue;
+    const next = valid[i + 1];
+    const sameFileNext = next && findAudio(next.file)?.path === source.path ? next : null;
+    const end = sameFileNext ? sameFileNext.start : null;
+    const duration = end !== null && end > cur.start ? end - cur.start : 0;
+    const cueKey = `${source.folder}/${cueFilename}`;
+    out.push({
+      ...source,
+      path: `${source.path}#cue:${String(cur.number).padStart(2, '0')}`,
+      sourceId: source.path,
+      cueKey,
+      start: cur.start,
+      end,
+      duration,
+      title: cur.title || `第 ${String(cur.number).padStart(2, '0')} 轨`,
+      artist: cur.artist || albumArtist || source.artist,
+      albumArtist: albumArtist || source.albumArtist,
+      album: albumTitle || source.album,
+      format: `CUE·${source.format || 'AUDIO'}`,
+      track: cur.number,
+    });
+  }
+  return out;
 }
 function mimeFor(name) {
   return MIME_BY_EXT[path.extname(name || '').toLowerCase()] || 'audio/mpeg';
@@ -88,7 +178,7 @@ function parseWebDavPropfind(xml, requestUrl, requestedDir) {
     const relPath = normalizeDir((requestedDir === '/' ? '' : requestedDir) + '/' + name);
     if (isDir) {
       folders.push({ name, path: relPath, mtime });
-    } else if (isAudioName(name)) {
+    } else if (isAudioName(name) || isCoverName(name) || name.toLowerCase().endsWith('.cue')) {
       files.push({ name, path: relPath, remoteUrl: entryUrl.toString(), size, mtime });
     }
   }
@@ -341,13 +431,121 @@ class MusicCloud {
     const safeExt = AUDIO_EXTS.has((ext || '').toLowerCase()) ? ext.toLowerCase() : '.audio';
     return path.join(this.cacheDir, hash + safeExt);
   }
+  coverCachePathFor(coverId, ext) {
+    const dir = path.join(this.cacheDir, 'covers');
+    fs.mkdirSync(dir, { recursive: true });
+    const hash = crypto.createHash('sha256').update(coverId).digest('hex').slice(0, 32);
+    const safeExt = COVER_EXTS.has((ext || '').toLowerCase()) ? ext.toLowerCase() : '.jpg';
+    return path.join(dir, hash + safeExt);
+  }
   streamUrlFor(trackId, ext) {
     return `http://127.0.0.1:${this.port}/stream?k=${this.token}&id=${encodeURIComponent(trackId)}&ext=${encodeURIComponent(ext || '')}`;
+  }
+  coverUrlFor(coverId, ext) {
+    return `http://127.0.0.1:${this.port}/cover?k=${this.token}&id=${encodeURIComponent(coverId)}&ext=${encodeURIComponent(ext || '')}`;
+  }
+  async fetchSmallBuffer(trackId, maxBytes = 4 * 1024 * 1024) {
+    const upstream = await this.resolveUpstream(trackId);
+    const { res } = await openUpstreamStream(upstream.url, upstream.headers);
+    if (res.statusCode < 200 || res.statusCode >= 300) { res.resume(); throw new Error(`HTTP ${res.statusCode}`); }
+    const chunks = [];
+    let total = 0;
+    await new Promise((resolve, reject) => {
+      res.on('data', c => {
+        total += c.length;
+        if (total <= maxBytes) chunks.push(c);
+        else res.destroy(new Error('文件超出限制'));
+      });
+      res.on('end', resolve);
+      res.on('error', reject);
+    });
+    return { buffer: Buffer.concat(chunks), contentType: res.headers['content-type'] || '' };
+  }
+  async expandCloudCues(cueItems, tracks) {
+    if (!cueItems.length || !tracks.length) return tracks;
+    const expanded = [];
+    const consumedSources = new Set();
+    for (const cue of cueItems.slice(0, 4)) {
+      if (cue.size && cue.size > 262144) continue;
+      try {
+        const { buffer } = await this.fetchSmallBuffer(cue.id, 262144);
+        const parts = parseCueSheet(decodeTextBuffer(buffer), cue.name, tracks);
+        if (parts.length) {
+          parts.forEach(p => { consumedSources.add(p.sourceId); expanded.push(p); });
+        }
+      } catch {}
+    }
+    if (!expanded.length) return tracks;
+    return [...tracks.filter(t => !consumedSources.has(t.path)), ...expanded];
   }
   async list(dirInput) {
     await this.startProxy();
     if (this.config.mode === 'webdav') return this.listWebDav(dirInput);
     return this.listBaidu(dirInput);
+  }
+  async search(keyword, dirInput) {
+    await this.startProxy();
+    const q = String(keyword || '').trim();
+    if (!q) throw new Error('请输入搜索关键词');
+    if (this.config.mode === 'webdav') return this.searchWebDav(q, dirInput);
+    return this.searchBaidu(q, dirInput);
+  }
+  async searchBaidu(keyword, dirInput, retried = false) {
+    const token = await this.ensureBaiduToken();
+    const dir = normalizeDir(dirInput || this.config.baiduRoot || '/');
+    const url = `https://pan.baidu.com/rest/2.0/xpan/file?method=search&key=${encodeURIComponent(keyword)}&dir=${encodeURIComponent(dir)}&recursion=1&access_token=${encodeURIComponent(token)}`;
+    const { data } = await fetchJson(url, { headers: { 'User-Agent': BAIDU_UA } });
+    if ((data.errno === 111 || data.errno === -6) && !retried && await this.refreshBaiduToken()) {
+      return this.searchBaidu(keyword, dir, true);
+    }
+    if (data.errno) throw new Error(`网盘搜索失败 (errno ${data.errno})`);
+    const tracks = [];
+    const items = Array.isArray(data.list) ? data.list : [];
+    for (const item of items) {
+      if (item.isdir === 1 || !isAudioName(item.server_filename)) continue;
+      const itemPath = normalizeDir(item.path);
+      const parentDir = itemPath.slice(0, itemPath.lastIndexOf('/')) || '/';
+      const meta = parseTrackMeta(item.server_filename, parentDir);
+      const id = `cloud:baidu:${item.fs_id}`;
+      const cached = fs.existsSync(this.cachePathFor(id, meta.ext));
+      const urlStr = this.streamUrlFor(id, meta.ext);
+      const song = {
+        path: id, sourceId: id, cloud: true, cloudProvider: 'baidu',
+        fsid: String(item.fs_id), remotePath: itemPath,
+        filename: item.server_filename, title: meta.title, artist: meta.artist,
+        albumArtist: meta.albumArtist, album: meta.album, folder: parentDir,
+        format: meta.format, ext: meta.ext, size: item.size || 0,
+        mtime: item.server_mtime || 0, duration: 0, disc: 1, track: tracks.length + 1,
+        uri: urlStr, url: urlStr, cached,
+      };
+      this.trackIndex.set(id, song);
+      tracks.push(song);
+    }
+    return { mode: 'baidu', dir, keyword, tracks, ...this.cacheStats() };
+  }
+  async searchWebDav(keyword, dirInput) {
+    const startDir = normalizeDir(dirInput || this.config.webdavRoot || '/');
+    const q = keyword.toLowerCase();
+    const queue = [{ dir: startDir, depth: 0 }];
+    const visited = new Set();
+    const tracks = [];
+    while (queue.length && visited.size < 32 && tracks.length < 120) {
+      const { dir, depth } = queue.shift();
+      if (visited.has(dir)) continue;
+      visited.add(dir);
+      try {
+        const listed = await this.listWebDav(dir, false);
+        for (const t of listed.tracks) {
+          if ((t.title + ' ' + t.artist + ' ' + t.filename + ' ' + t.folder).toLowerCase().includes(q)) {
+            tracks.push(t);
+          }
+        }
+        if (depth < 3) {
+          for (const f of listed.folders) queue.push({ dir: f.path, depth: depth + 1 });
+        }
+      } catch {}
+    }
+    return { mode: 'webdav', dir: startDir, keyword, tracks, ...this.cacheStats() };
   }
   async listBaidu(dirInput, retried = false) {
     const token = await this.ensureBaiduToken();
@@ -368,6 +566,8 @@ class MusicCloud {
     }
     const folders = [];
     const tracks = [];
+    const covers = [];
+    const cueItems = [];
     const items = Array.isArray(data.list) ? data.list : [];
     const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
     let trackNo = 0;
@@ -390,12 +590,22 @@ class MusicCloud {
         };
         this.trackIndex.set(id, song);
         tracks.push(song);
+      } else if (isCoverName(item.server_filename) && (item.size || 0) <= 4 * 1024 * 1024) {
+        covers.push({ name: item.server_filename, id: `cloud:baidu:${item.fs_id}`, ext: path.extname(item.server_filename).toLowerCase() });
+      } else if ((item.server_filename || '').toLowerCase().endsWith('.cue')) {
+        cueItems.push({ name: item.server_filename, id: `cloud:baidu:${item.fs_id}`, size: item.size || 0 });
       }
     }
     folders.sort((a, b) => collator.compare(a.name, b.name));
     tracks.sort((a, b) => collator.compare(a.filename, b.filename));
-    tracks.forEach((song, i) => { song.track = i + 1; });
-    return { mode: 'baidu', dir, folders, tracks, ...this.cacheStats() };
+    covers.sort((a, b) => coverRank(a.name) - coverRank(b.name));
+    const coverUrl = covers.length ? this.coverUrlFor(covers[0].id, covers[0].ext) : '';
+    const finalTracks = await this.expandCloudCues(cueItems, tracks);
+    finalTracks.forEach((song, i) => {
+      song.track = song.cueKey ? song.track : i + 1;
+      if (coverUrl) song.coverUrl = coverUrl;
+    });
+    return { mode: 'baidu', dir, coverUrl, folders, tracks: finalTracks, ...this.cacheStats() };
   }
   webdavAuthHeader() {
     const { webdavUser, webdavPassword } = this.config;
@@ -410,7 +620,7 @@ class MusicCloud {
     const encoded = clean.split('/').map(seg => encodeURIComponent(seg)).join('/');
     return base + (encoded === '/' ? '/' : encoded);
   }
-  async listWebDav(dirInput) {
+  async listWebDav(dirInput, expandCues = true) {
     const dir = normalizeDir(dirInput || this.config.webdavRoot || '/');
     const url = this.webdavTargetUrl(dir).replace(/\/?$/, '/');
     const headers = { Depth: '1', ...this.webdavAuthHeader() };
@@ -418,23 +628,41 @@ class MusicCloud {
     if (status === 401 || status === 403) throw new Error('WebDAV 认证失败，请检查用户名与密码');
     if (status < 200 || status >= 300) throw new Error(`WebDAV 目录读取失败 (HTTP ${status})`);
     const parsed = parseWebDavPropfind(text, url, dir);
-    const tracks = parsed.files.map((item, i) => {
-      const meta = parseTrackMeta(item.name, dir);
+    const tracks = [];
+    const covers = [];
+    const cueItems = [];
+    for (const item of parsed.files) {
       const id = `cloud:webdav:${item.path}`;
-      const cached = fs.existsSync(this.cachePathFor(id, meta.ext));
-      const urlStr = this.streamUrlFor(id, meta.ext);
-      const song = {
-        path: id, sourceId: id, cloud: true, cloudProvider: 'webdav',
-        remotePath: item.path, remoteUrl: item.remoteUrl, filename: item.name,
-        title: meta.title, artist: meta.artist, albumArtist: meta.albumArtist,
-        album: meta.album, folder: dir, format: meta.format, ext: meta.ext,
-        size: item.size || 0, mtime: item.mtime || 0, duration: 0, disc: 1, track: i + 1,
-        uri: urlStr, url: urlStr, cached,
-      };
-      this.trackIndex.set(id, song);
-      return song;
+      if (isAudioName(item.name)) {
+        const meta = parseTrackMeta(item.name, dir);
+        const cached = fs.existsSync(this.cachePathFor(id, meta.ext));
+        const urlStr = this.streamUrlFor(id, meta.ext);
+        const song = {
+          path: id, sourceId: id, cloud: true, cloudProvider: 'webdav',
+          remotePath: item.path, remoteUrl: item.remoteUrl, filename: item.name,
+          title: meta.title, artist: meta.artist, albumArtist: meta.albumArtist,
+          album: meta.album, folder: dir, format: meta.format, ext: meta.ext,
+          size: item.size || 0, mtime: item.mtime || 0, duration: 0, disc: 1, track: tracks.length + 1,
+          uri: urlStr, url: urlStr, cached,
+        };
+        this.trackIndex.set(id, song);
+        tracks.push(song);
+      } else if (isCoverName(item.name) && (item.size || 0) <= 4 * 1024 * 1024) {
+        this.trackIndex.set(id, { remoteUrl: item.remoteUrl });
+        covers.push({ name: item.name, id, ext: path.extname(item.name).toLowerCase() });
+      } else if (item.name.toLowerCase().endsWith('.cue')) {
+        this.trackIndex.set(id, { remoteUrl: item.remoteUrl });
+        cueItems.push({ name: item.name, id, size: item.size || 0 });
+      }
+    }
+    covers.sort((a, b) => coverRank(a.name) - coverRank(b.name));
+    const coverUrl = covers.length ? this.coverUrlFor(covers[0].id, covers[0].ext) : '';
+    const finalTracks = expandCues ? await this.expandCloudCues(cueItems, tracks) : tracks;
+    finalTracks.forEach((song, i) => {
+      song.track = song.cueKey ? song.track : i + 1;
+      if (coverUrl) song.coverUrl = coverUrl;
     });
-    return { mode: 'webdav', dir, folders: parsed.folders, tracks, ...this.cacheStats() };
+    return { mode: 'webdav', dir, coverUrl, folders: parsed.folders, tracks: finalTracks, ...this.cacheStats() };
   }
   async resolveBaiduDlink(fsid, retried = false) {
     const cached = this.dlinkCache.get(fsid);
@@ -645,6 +873,33 @@ class MusicCloud {
       }
     }
   }
+  async handleCover(req, res, urlObj) {
+    if (urlObj.searchParams.get('k') !== this.token) {
+      res.writeHead(403); res.end('Forbidden'); return;
+    }
+    const coverId = urlObj.searchParams.get('id') || '';
+    const ext = urlObj.searchParams.get('ext') || '.jpg';
+    const file = this.coverCachePathFor(coverId, ext);
+    const mime = mimeFor(ext);
+    if (fs.existsSync(file)) {
+      res.writeHead(200, { 'Content-Type': mime, 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'max-age=3600' });
+      fs.createReadStream(file).pipe(res);
+      return;
+    }
+    try {
+      const { buffer, contentType } = await this.fetchSmallBuffer(coverId, 4 * 1024 * 1024);
+      try { fs.writeFileSync(file, buffer); } catch {}
+      res.writeHead(200, {
+        'Content-Type': contentType.startsWith('image/') ? contentType : mime,
+        'Content-Length': buffer.length,
+        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': 'max-age=3600',
+      });
+      res.end(buffer);
+    } catch {
+      res.writeHead(404); res.end();
+    }
+  }
   async startProxy() {
     if (this.server) return this.port;
     await new Promise((resolve, reject) => {
@@ -652,6 +907,10 @@ class MusicCloud {
         const urlObj = new URL(req.url || '/', 'http://127.0.0.1');
         if (urlObj.pathname === '/stream') {
           this.handleStream(req, res, urlObj);
+          return;
+        }
+        if (urlObj.pathname === '/cover') {
+          this.handleCover(req, res, urlObj);
           return;
         }
         res.writeHead(404); res.end('Not found');

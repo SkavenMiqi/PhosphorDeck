@@ -24,19 +24,34 @@ if(window.AndroidMedia?.cloudCall&&!window.musicCloud){
     baiduDeviceStart:(appKey,secretKey)=>invoke('baiduDeviceStart',{appKey,secretKey}),
     baiduDevicePoll:deviceCode=>invoke('baiduDevicePoll',{deviceCode}),
     list:dir=>invoke('list',{dir}),
+    search:(keyword,dir)=>invoke('search',{keyword,dir}),
     clearCache:()=>invoke('clearCache'),
     openExternal:url=>invoke('openExternal',{url}),
   };
 }
 
+function loadBookmarks(){
+  try{
+    const raw=JSON.parse(localStorage.getItem('bt-cloud-bookmarks')||'[]');
+    if(Array.isArray(raw))return raw.filter(b=>b&&typeof b.path==='string'&&b.path);
+  }catch{}
+  return [];
+}
+function saveBookmarks(list){
+  try{localStorage.setItem('bt-cloud-bookmarks',JSON.stringify(list))}catch{}
+}
 const cloud={
   config:null,
   loadedConfig:false,
   showSettings:false,
   draftMode:'baidu',
   dir:'/',
+  coverUrl:'',
   folders:[],
   tracks:[],
+  searchQuery:'',
+  searchResults:null,
+  bookmarks:loadBookmarks(),
   filter:'',
   loading:false,
   error:'',
@@ -46,6 +61,25 @@ const cloud={
   draft:{appKey:'',secretKey:'',token:'',baiduRoot:'',webdavUrl:'',webdavUser:'',webdavPass:'',webdavRoot:''},
   get connected(){return Boolean(this.config?.connected)},
 };
+function isBookmarked(dirPath){
+  return cloud.bookmarks.some(b=>b.path===dirPath);
+}
+function toggleBookmark(dirPath){
+  const clean=dirPath||'/';
+  const idx=cloud.bookmarks.findIndex(b=>b.path===clean);
+  if(idx>=0){
+    cloud.bookmarks.splice(idx,1);
+    cloud.notice='已移除目录书签：'+clean;
+  }else{
+    const name=clean.split('/').filter(Boolean).at(-1)||'根目录';
+    cloud.bookmarks.unshift({name,path:clean});
+    cloud.bookmarks.length=Math.min(12,cloud.bookmarks.length);
+    cloud.notice='已收藏目录书签：'+name;
+  }
+  saveBookmarks(cloud.bookmarks);
+  if(page==='cloud')render();
+  window.onCloudTrayUpdate?.();
+}
 window.cloudState=cloud;
 
 const make=(tag,className,text)=>{const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n};
@@ -113,13 +147,14 @@ window.openCloud=openCloud;
 
 async function loadCloudDir(targetDir){
   if(!window.musicCloud||cloud.loading)return;
-  cloud.loading=true;cloud.error='';cloud.notice='';
+  cloud.loading=true;cloud.error='';cloud.notice='';cloud.searchResults=null;cloud.searchQuery='';
   if(targetDir)cloud.dir=targetDir;
   if(page==='cloud')render();
   window.onCloudTrayUpdate?.();
   try{
     const res=await window.musicCloud.list(cloud.dir);
     cloud.dir=res.dir||'/';
+    cloud.coverUrl=res.coverUrl||'';
     cloud.folders=res.folders||[];
     cloud.tracks=res.tracks||[];
     cloud.filter='';
@@ -130,6 +165,28 @@ async function loadCloudDir(targetDir){
     window.registerCloudTracks?.(cloud.tracks);
   }catch(error){
     cloud.error=error.message;
+  }finally{
+    cloud.loading=false;
+    if(page==='cloud')render();
+    window.onCloudTrayUpdate?.();
+  }
+}
+async function searchCloudAudio(keyword){
+  if(!window.musicCloud||cloud.loading)return;
+  const q=String(keyword||'').trim();
+  if(!q){cloud.searchResults=null;cloud.searchQuery='';if(page==='cloud')render();window.onCloudTrayUpdate?.();return}
+  cloud.loading=true;cloud.error='';cloud.notice='';cloud.searchQuery=q;
+  if(page==='cloud')render();
+  window.onCloudTrayUpdate?.();
+  try{
+    const root=cloud.config?.mode==='webdav'?(cloud.config.webdavRoot||'/'):(cloud.config?.baiduRoot||'/');
+    const res=await window.musicCloud.search(q,root);
+    cloud.searchResults=res.tracks||[];
+    window.registerCloudTracks?.(cloud.searchResults);
+    cloud.notice=`网盘搜索「${q}」找到 ${cloud.searchResults.length} 首音频`;
+  }catch(error){
+    cloud.error=error.message;
+    cloud.searchResults=[];
   }finally{
     cloud.loading=false;
     if(page==='cloud')render();
@@ -347,7 +404,8 @@ function renderBrowser(panel){
   const rootPath=cloud.config?.mode==='webdav'?(cloud.config.webdavRoot||'/'):(cloud.config?.baiduRoot||'/');
   const rootBtn=receiverKey('根目录',()=>loadCloudDir(rootPath),'回到默认根目录');
   rootBtn.disabled=cloud.loading;
-  navBtns.append(upBtn,rootBtn);
+  const starBtn=receiverKey(isBookmarked(dir)?'★ 已收藏':'☆ 收藏目录',()=>toggleBookmark(dir),'将当前网盘文件夹加入快捷书签',isBookmarked(dir));
+  navBtns.append(upBtn,rootBtn,starBtn);
 
   const trail=make('div','cloud-trail');
   const rootCrumb=make('button','cloud-crumb','ROOT');rootCrumb.type='button';rootCrumb.onclick=()=>loadCloudDir('/');
@@ -362,22 +420,44 @@ function renderBrowser(panel){
     trail.append(btn);
   });
   crumbBar.append(navBtns,trail);
+  if(cloud.coverUrl){
+    const cov=make('img','cloud-dir-cover');cov.src=cloud.coverUrl;cov.alt='专辑封面';
+    crumbBar.prepend(cov);
+  }
   panel.append(crumbBar);
 
-  // Folder action bar & filter
+  if(cloud.bookmarks.length){
+    const bmBar=make('div','cloud-bm-bar');
+    bmBar.append(make('span','cloud-bm-label','BOOKMARKS'));
+    for(const bm of cloud.bookmarks){
+      const b=receiverKey('★ '+bm.name,()=>loadCloudDir(bm.path),bm.path,bm.path===dir&&!cloud.searchResults);
+      b.classList.add('cloud-bm-pill');
+      bmBar.append(b);
+    }
+    panel.append(bmBar);
+  }
+
+  // Folder action bar & filter + cloud-wide search
+  const activeTracks=cloud.searchResults!==null?cloud.searchResults:cloud.tracks;
   const q=cloud.filter.trim().toLowerCase();
-  const visibleFolders=q?cloud.folders.filter(f=>f.name.toLowerCase().includes(q)):cloud.folders;
-  const visibleTracks=q?cloud.tracks.filter(t=>(t.title+' '+t.artist+' '+t.filename).toLowerCase().includes(q)):cloud.tracks;
+  const visibleFolders=cloud.searchResults!==null?[]:(q?cloud.folders.filter(f=>f.name.toLowerCase().includes(q)):cloud.folders);
+  const visibleTracks=q?activeTracks.filter(t=>(t.title+' '+t.artist+' '+t.filename).toLowerCase().includes(q)):activeTracks;
 
   const toolbar=make('div','cloud-toolbar');
-  const playAll=receiverKey(`▶ 整夹播放 (${visibleTracks.length})`,()=>playCloudFolder(visibleTracks),'按当前文件夹顺序播放全部音频');
+  const playAll=receiverKey(`▶ 整夹播放 (${visibleTracks.length})`,()=>playCloudFolder(visibleTracks),'按当前列表顺序播放全部音频');
   playAll.disabled=!visibleTracks.length;
-  const addAll=receiverKey('＋ 整夹加入队列',()=>appendCloudFolder(visibleTracks),'把当前文件夹音频加入播放队列');
+  const addAll=receiverKey('＋ 整夹加入队列',()=>appendCloudFolder(visibleTracks),'把当前列表音频加入播放队列');
   addAll.disabled=!visibleTracks.length;
-  const filterInput=make('input','cloud-filter');
-  filterInput.type='search';filterInput.placeholder='筛选当前文件夹…';filterInput.value=cloud.filter;
-  filterInput.oninput=()=>{cloud.filter=filterInput.value;renderCloudLists(listsHost)};
-  toolbar.append(playAll,addAll,filterInput);
+  const searchForm=make('form','cloud-remote-search');
+  const remoteInput=make('input','cloud-filter');
+  remoteInput.type='search';remoteInput.placeholder='搜全网盘歌名 / 歌手（回车）…';remoteInput.value=cloud.searchQuery||'';
+  const searchBtn=receiverKey('搜全网盘',()=>searchCloudAudio(remoteInput.value),'在网盘中递归搜索音频');
+  searchForm.onsubmit=e=>{e.preventDefault();searchCloudAudio(remoteInput.value)};
+  searchForm.append(remoteInput,searchBtn);
+  if(cloud.searchResults!==null){
+    searchForm.append(receiverKey('返回目录',()=>{cloud.searchResults=null;cloud.searchQuery='';render()},'清除搜索结果回到当前目录'));
+  }
+  toolbar.append(playAll,addAll,searchForm);
   panel.append(toolbar);
 
   const listsHost=make('div','cloud-lists');
@@ -387,9 +467,11 @@ function renderBrowser(panel){
 
 function renderCloudLists(host){
   host.replaceChildren();
+  const isSearch=cloud.searchResults!==null;
+  const sourceTracks=isSearch?cloud.searchResults:cloud.tracks;
   const q=cloud.filter.trim().toLowerCase();
-  const visibleFolders=q?cloud.folders.filter(f=>f.name.toLowerCase().includes(q)):cloud.folders;
-  const visibleTracks=q?cloud.tracks.filter(t=>(t.title+' '+t.artist+' '+t.filename).toLowerCase().includes(q)):cloud.tracks;
+  const visibleFolders=isSearch?[]:(q?cloud.folders.filter(f=>f.name.toLowerCase().includes(q)):cloud.folders);
+  const visibleTracks=q?sourceTracks.filter(t=>(t.title+' '+t.artist+' '+t.filename).toLowerCase().includes(q)):sourceTracks;
 
   if(cloud.loading){
     const loading=make('div','cloud-empty','正在读取网盘文件夹…');
@@ -530,6 +612,10 @@ window.cloudTray={
   state:cloud,
   ensureConfig,
   loadDir:loadCloudDir,
+  search:searchCloudAudio,
+  clearSearch(){cloud.searchResults=null;cloud.searchQuery='';if(page==='cloud')render();window.onCloudTrayUpdate?.()},
+  isBookmarked,
+  toggleBookmark,
   playTrack:playCloudTrack,
   playFolder:playCloudFolder,
   openSettings(){cloud.showSettings=true;openCloud()},

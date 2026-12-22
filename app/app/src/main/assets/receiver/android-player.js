@@ -48,6 +48,9 @@ if(window.AndroidMedia){
   if(phoneBusy)return;phoneBusy=true;
   try{
    const state=JSON.parse(AndroidMedia.status());
+   if(state.audioSpec&&Object.keys(state.audioSpec).length)window.phoneAudioSpec=state.audioSpec;
+   else if(!state.mediaId)window.phoneAudioSpec=null;
+   if(typeof updateHiResPill==='function')updateHiResPill();
    if(typeof syncReceiverSleep==='function')syncReceiverSleep(state);
    if(state.error&&!state.mediaId)throw new Error(state.error);
    if(typeof syncPhoneSession==='function'&&!syncPhoneSession(state))return;

@@ -86,6 +86,12 @@ class ReceiverActivity : Activity() {
                         val out = ByteArrayOutputStream()
                         try { image.compress(Bitmap.CompressFormat.JPEG, 85, out) } finally { image.recycle() }
                         WebResourceResponse("image/jpeg", null, out.toByteArray().inputStream())
+                    } else if (uri.path == "/cloud-cover") {
+                        val coverId = uri.getQueryParameter("id") ?: ""
+                        val ext = uri.getQueryParameter("ext") ?: ".jpg"
+                        val pair = receiverCloud.loadCover(coverId, ext)
+                        if (pair != null) WebResourceResponse(pair.first, null, pair.second.inputStream())
+                        else WebResourceResponse("text/plain", "UTF-8", 404, "Not found", emptyMap(), "Not found".byteInputStream())
                     } else if (uri.path?.startsWith("/media/") == true) {
                         val media = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, uri.lastPathSegment!!.toLong())
                         WebResourceResponse(contentResolver.getType(media) ?: "audio/mpeg", null, contentResolver.openInputStream(media))
@@ -239,8 +245,15 @@ class ReceiverActivity : Activity() {
             val input=JSONObject(json);val values=input.getJSONArray("gains");require(values.length()==10)
             val gains=DoubleArray(10){values.getDouble(it).also { value -> require(value.isFinite()&&value in -12.0..12.0) }}
             val preamp=input.getDouble("preamp");require(preamp.isFinite()&&preamp in -24.0..0.0)
-            ReceiverDspState.settings=ReceiverDspState.Settings(gains,preamp,input.getBoolean("enabled"));ReceiverDspState.clipped=false
+            val bbeLevel=if(input.has("bbeLevel")) input.getInt("bbeLevel").coerceIn(0,3) else ReceiverDspState.settings.bbeLevel
+            ReceiverDspState.settings=ReceiverDspState.Settings(gains,preamp,input.getBoolean("enabled"),bbeLevel);ReceiverDspState.clipped=false
             JSONObject().put("ok",true).toString()
+        }catch(error:Exception){JSONObject().put("error",error.message).toString()}
+        @JavascriptInterface fun setBbe(level:Int):String = try{
+            check(!usbOutput.isRequested()){ "USB bit-perfect 偏好开启时不允许 BBE，先在 OUT 关闭" }
+            val cur=ReceiverDspState.settings
+            ReceiverDspState.settings=cur.copy(bbeLevel=level.coerceIn(0,3));ReceiverDspState.clipped=false
+            JSONObject().put("ok",true).put("level",level.coerceIn(0,3)).toString()
         }catch(error:Exception){JSONObject().put("error",error.message).toString()}
         @JavascriptInterface fun spectrum():String=JSONObject().put("bands",JSONArray(ReceiverDspState.spectrum.toList()))
             .put("sampleRate",ReceiverDspState.sampleRate).put("clipped",ReceiverDspState.clipped)
@@ -253,21 +266,55 @@ class ReceiverActivity : Activity() {
             return result.toString()
         }
         @JavascriptInterface fun status(): String = onPlayer { player ->
+            val spec = JSONObject()
+            for (group in player.currentTracks.groups) {
+                if (group.type == androidx.media3.common.C.TRACK_TYPE_AUDIO && group.isSelected) {
+                    for (i in 0 until group.length) {
+                        if (group.isTrackSelected(i)) {
+                            val fmt = group.getTrackFormat(i)
+                            if (fmt.sampleRate > 0) spec.put("sampleRate", fmt.sampleRate)
+                            if (fmt.channelCount > 0) spec.put("channels", fmt.channelCount)
+                            if (fmt.bitrate > 0) spec.put("bitrate", fmt.bitrate)
+                            val bits = when (fmt.pcmEncoding) {
+                                androidx.media3.common.C.ENCODING_PCM_8BIT -> 8
+                                androidx.media3.common.C.ENCODING_PCM_16BIT -> 16
+                                androidx.media3.common.C.ENCODING_PCM_24BIT, androidx.media3.common.C.ENCODING_PCM_24BIT_BIG_ENDIAN -> 24
+                                androidx.media3.common.C.ENCODING_PCM_32BIT, androidx.media3.common.C.ENCODING_PCM_32BIT_BIG_ENDIAN, androidx.media3.common.C.ENCODING_PCM_FLOAT -> 32
+                                else -> 0
+                            }
+                            if (bits > 0) spec.put("bitsPerSample", bits)
+                            val mime = fmt.sampleMimeType ?: fmt.codecs ?: ""
+                            if (mime.isNotEmpty()) spec.put("codec", mime.substringAfter('/').uppercase())
+                            break
+                        }
+                    }
+                    break
+                }
+            }
             JSONObject().put("playing",player.isPlaying).put("position",player.currentPosition/1000.0)
                 .put("duration",if(player.duration>0) player.duration/1000.0 else 0)
                 .put("index",player.currentMediaItemIndex).put("mediaId",player.currentMediaItem?.mediaId ?: "")
                 .put("ended",player.playbackState==Player.STATE_ENDED).put("shuffle",player.shuffleModeEnabled)
                 .put("repeat",player.repeatMode==Player.REPEAT_MODE_ONE).put("error",playbackError ?: JSONObject.NULL)
                 .put("sleepUntil",ReceiverPlaybackService.sleepUntil)
+                .put("audioSpec",spec)
         }
         private fun queueItems(json: String): List<MediaItem> {
             val entries=JSONArray(json); require(entries.length() in 1..20000)
             return (0 until entries.length()).map { n ->
                 val entry=entries.getJSONObject(n);val uri=Uri.parse(entry.getString("uri"))
                 require(uri.scheme=="content" || receiverCloud.isProxyUri(uri)) { "只允许本地音频或网盘代理 URI" }
-                MediaItem.Builder().setMediaId(entry.getString("path")).setUri(uri)
+                val builder = MediaItem.Builder().setMediaId(entry.getString("path")).setUri(uri)
                     .setMediaMetadata(MediaMetadata.Builder().setTitle(entry.optString("title"))
-                        .setArtist(entry.optString("artist")).setAlbumTitle(entry.optString("album")).build()).build()
+                        .setArtist(entry.optString("artist")).setAlbumTitle(entry.optString("album")).build())
+                val startSec = entry.optDouble("start", -1.0)
+                val endSec = entry.optDouble("end", -1.0)
+                if (startSec >= 0.0 && startSec.isFinite()) {
+                    val clip = MediaItem.ClippingConfiguration.Builder().setStartPositionMs((startSec * 1000).toLong())
+                    if (endSec > startSec && endSec.isFinite()) clip.setEndPositionMs((endSec * 1000).toLong())
+                    builder.setClippingConfiguration(clip.build())
+                }
+                builder.build()
             }
         }
         @JavascriptInterface fun load(json: String, index: Int): String = loadQueue(json,index,0.0)

@@ -111,8 +111,89 @@ const atePresets=[
   {id:'ate-bright',name:'BRIGHT',sub:'通透弦乐',gains:[-0.5,0,0,0,0.5,1.5,2.5,3,2.5,2],preamp:-3},
   {id:'ate-vinyl',name:'VINYL',sub:'黑胶模拟',gains:[3,2.5,1.5,0.5,0,-0.5,-1.5,-2.5,-3,-3.5],preamp:-3},
 ];
+const defaultUserSlots=[
+  {id:'user-1',name:'U1',sub:'大耳',gains:[0,0,0,0,0,0,0,0,0,0],preamp:0,saved:false},
+  {id:'user-2',name:'U2',sub:'入耳',gains:[0,0,0,0,0,0,0,0,0,0],preamp:0,saved:false},
+  {id:'user-3',name:'U3',sub:'车载',gains:[0,0,0,0,0,0,0,0,0,0],preamp:0,saved:false},
+];
+function loadUserSlots(){
+  try{
+    const raw=JSON.parse(localStorage.getItem('bt-pmeq-slots')||'null');
+    if(Array.isArray(raw)&&raw.length===3){
+      return defaultUserSlots.map((def,i)=>{
+        const r=raw[i];
+        return r&&Array.isArray(r.gains)&&r.gains.length===10?{...def,...r}:def;
+      });
+    }
+  }catch{}
+  return defaultUserSlots.map(s=>({...s,gains:[...s.gains]}));
+}
+let userSlots=loadUserSlots();
+function saveUserSlots(){
+  try{localStorage.setItem('bt-pmeq-slots',JSON.stringify(userSlots))}catch{}
+}
+const abCompare={
+  activeBank:'A',
+  bankA:null,
+  bankB:{gains:[0,0,0,0,0,0,0,0,0,0],preamp:0,preset:'flat',label:'FLAT 直通'},
+};
+function snapshotBankB(){
+  if(typeof eqGains==='undefined')return;
+  abCompare.bankB={
+    gains:[...eqGains],
+    preamp:state.preamp,
+    preset:typeof selectedEqPreset!=='undefined'?selectedEqPreset:'custom',
+    label:typeof selectedEqPreset!=='undefined'?selectedEqPreset.toUpperCase():'CUSTOM',
+  };
+  abCompare.activeBank='A';
+  render();
+  if(typeof receiverNotice==='function')receiverNotice(`已锁定当前曲线到 B 组（${abCompare.bankB.label}），随时可按 A/B 盲听对比`);
+}
+function toggleAbCompare(){
+  if(typeof eqGains==='undefined')return;
+  if(abCompare.activeBank==='A'){
+    abCompare.bankA={gains:[...eqGains],preamp:state.preamp,preset:typeof selectedEqPreset!=='undefined'?selectedEqPreset:'custom'};
+    abCompare.activeBank='B';
+    eqGains.splice(0,10,...abCompare.bankB.gains);
+    if(typeof selectedEqPreset!=='undefined')selectedEqPreset=abCompare.bankB.preset;
+    if(typeof setPreamp==='function')setPreamp(abCompare.bankB.preamp);
+  }else{
+    abCompare.activeBank='A';
+    if(abCompare.bankA){
+      eqGains.splice(0,10,...abCompare.bankA.gains);
+      if(typeof selectedEqPreset!=='undefined')selectedEqPreset=abCompare.bankA.preset;
+      if(typeof setPreamp==='function')setPreamp(abCompare.bankA.preamp);
+    }
+  }
+  if(typeof applyEq==='function')applyEq();
+  render();
+  if(typeof receiverNotice==='function')receiverNotice(abCompare.activeBank==='B'?`A/B 对比：当前监听 B 组（${abCompare.bankB.label}）`:'A/B 对比：已切回 A 组调音');
+}
+function loadUserSlot(idx){
+  const slot=userSlots[idx];if(!slot||typeof eqGains==='undefined')return;
+  abCompare.activeBank='A';
+  if(typeof eqEnabled!=='undefined'&&!eqEnabled)eqEnabled=true;
+  eqGains.splice(0,10,...slot.gains);
+  if(typeof selectedEqPreset!=='undefined')selectedEqPreset=slot.id;
+  if(typeof setPreamp==='function')setPreamp(slot.preamp);
+  if(typeof applyEq==='function')applyEq();
+  if(typeof saveReceiverSettings==='function')saveReceiverSettings();
+  render();
+  if(typeof receiverNotice==='function')receiverNotice(`已载入自定义槽位 ${slot.name} (${slot.sub})`);
+}
+function storeToUserSlot(idx){
+  const slot=userSlots[idx];if(!slot||typeof eqGains==='undefined')return;
+  slot.gains=eqGains.map(Number);
+  slot.preamp=state.preamp;
+  slot.saved=true;
+  saveUserSlots();
+  if(typeof selectedEqPreset!=='undefined')selectedEqPreset=slot.id;
+  render();
+  if(typeof receiverNotice==='function')receiverNotice(`已将当前 10 段曲线与前级存入 ${slot.name} (${slot.sub})`);
+}
 function applyAtePreset(preset){
   if(typeof eqGains==='undefined')return;
+  abCompare.activeBank='A';
   if(typeof eqEnabled!=='undefined'&&!eqEnabled)eqEnabled=true;
   eqGains.splice(0,10,...preset.gains);
   if(typeof selectedEqPreset!=='undefined')selectedEqPreset=preset.id;
@@ -135,11 +216,25 @@ function autoPreamp(){
 }
 function dressEq(){
   const bank=document.querySelector('#screen .eq-bank');if(!bank)return;
-  bank.querySelectorAll('.eq-band>span:last-child').forEach(label=>{label.classList.add('st-hz')});
+  bank.querySelectorAll('.eq-band').forEach((band,idx)=>{
+    const label=band.querySelector(':scope>span:last-child');
+    if(label)label.classList.add('st-hz');
+    const out=band.querySelector('output');
+    const input=band.querySelector('input');
+    const resetBand=()=>{
+      if(!input||input.disabled)return;
+      input.value='0';
+      if(typeof setEq==='function')setEq(idx,0);
+      if(out)out.textContent='0.0';
+      requestAnimationFrame(drawCurve);
+    };
+    if(out){out.title='点击归零该频段 (0.0 dB)';out.style.cursor='pointer';out.onclick=resetBand}
+    if(input){input.ondblclick=resetBand}
+  });
   document.querySelectorAll('#screen .eq-actions .key').forEach(key=>{
     key.classList.add('st-preset');
     if(key.textContent.trim().toLowerCase()==='flat'){
-      key.onclick=()=>{if(typeof setPreamp==='function')setPreamp(0);eqPreset('flat')};
+      key.onclick=()=>{abCompare.activeBank='A';if(typeof setPreamp==='function')setPreamp(0);eqPreset('flat')};
     }
   });
   const preamp=document.querySelector('#screen .preamp-row');
@@ -153,31 +248,55 @@ function dressEq(){
   if(actions&&panel&&!panel.querySelector('.st-ate-section')){
     const sec=make('div','st-ate-section');
     const bar=make('div','st-ate-head');
-    bar.append(make('span','','ATE / PMEQ 发烧参考预设 · 自动负前级防削波'));
+    bar.append(make('span','','ATE / PMEQ 参考预设 & 自定义槽位'));
+    const tools=make('div','st-pmeq-tools');
+    const disabled=Boolean(document.querySelector('#screen .eq-actions .key')?.disabled);
+    const lockB=make('button','key st-tool-key','存至 B');
+    lockB.type='button';lockB.dataset.behavior='action';lockB.disabled=disabled;
+    lockB.title='将当前曲线快照存入 B 组用于盲听对比';lockB.onclick=snapshotBankB;
+    const abBtn=make('button','key st-tool-key st-ab-key',abCompare.activeBank==='B'?'对比中: B':'A / B 对比');
+    abBtn.type='button';abBtn.disabled=disabled;
+    const isB=abCompare.activeBank==='B';
+    abBtn.dataset.latchState=String(isB);abBtn.dataset.behavior='toggle';
+    abBtn.setAttribute('aria-pressed',String(isB));abBtn.classList.toggle('active',isB);
+    abBtn.title=`一键切换 A 组与 B 组（${abCompare.bankB.label}）盲听对比`;abBtn.onclick=toggleAbCompare;
     const autoBtn=make('button','key st-auto-preamp','一键防削波');
-    autoBtn.type='button';autoBtn.dataset.behavior='action';
+    autoBtn.type='button';autoBtn.dataset.behavior='action';autoBtn.disabled=disabled;
     autoBtn.title='按当前最大增益自动设置负前级，避免 0 dBFS 母带削波';
     autoBtn.onclick=autoPreamp;
-    bar.append(autoBtn);
+    tools.append(lockB,abBtn,autoBtn);
+    bar.append(tools);
+
     const grid=make('div','st-ate-bank');
     const activeId=typeof selectedEqPreset!=='undefined'?selectedEqPreset:'';
-    const disabled=Boolean(document.querySelector('#screen .eq-actions .key')?.disabled);
     for(const preset of atePresets){
       const btn=make('button','key st-ate-key');
-      btn.type='button';
-      btn.disabled=disabled;
-      btn.dataset.ateId=preset.id;
+      btn.type='button';btn.disabled=disabled;btn.dataset.ateId=preset.id;
       const isOn=activeId===preset.id;
-      btn.dataset.latchState=String(isOn);
-      btn.dataset.behavior='toggle';
-      btn.setAttribute('aria-pressed',String(isOn));
-      btn.classList.toggle('active',isOn);
-      btn.classList.toggle('selected',isOn);
+      btn.dataset.latchState=String(isOn);btn.dataset.behavior='toggle';
+      btn.setAttribute('aria-pressed',String(isOn));btn.classList.toggle('active',isOn);btn.classList.toggle('selected',isOn);
       btn.title=`${preset.name} (${preset.sub}) · 前级 ${preset.preamp.toFixed(1)} dB`;
       btn.append(make('b','',preset.name),make('small','',preset.sub));
       btn.onclick=()=>applyAtePreset(preset);
       grid.append(btn);
     }
+    userSlots.forEach((slot,idx)=>{
+      const wrap=make('div','st-user-slot');
+      const btn=make('button','key st-ate-key st-user-key');
+      btn.type='button';btn.disabled=disabled;btn.dataset.ateId=slot.id;
+      const isOn=activeId===slot.id;
+      btn.dataset.latchState=String(isOn);btn.dataset.behavior='toggle';
+      btn.setAttribute('aria-pressed',String(isOn));btn.classList.toggle('active',isOn);btn.classList.toggle('selected',isOn);
+      btn.title=slot.saved?`载入 ${slot.name} (${slot.sub}) · 前级 ${slot.preamp.toFixed(1)} dB`:`空槽位 ${slot.name} (${slot.sub})，点右侧「存」保存当前曲线`;
+      btn.append(make('b','',slot.name),make('small','',slot.sub+(slot.saved?'·已存':'')));
+      btn.onclick=()=>loadUserSlot(idx);
+      const saveBtn=make('button','key st-slot-save','存');
+      saveBtn.type='button';saveBtn.dataset.behavior='action';saveBtn.disabled=disabled;
+      saveBtn.title=`保存当前调音到 ${slot.name} (${slot.sub})`;
+      saveBtn.onclick=()=>storeToUserSlot(idx);
+      wrap.append(btn,saveBtn);
+      grid.append(wrap);
+    });
     sec.append(bar,grid);
     actions.after(sec);
   }

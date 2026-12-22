@@ -120,7 +120,7 @@ const progress=view.querySelector('.deck-progress');
 const volumeArc=find('.bt-level');
 const current=()=>songsById.get(playback.current);
 let albumSource,albumCount,albums=[],albumIndex=-1,tracks=[],trackIndex=-1,offset=0;
-let traySource=localStorage.getItem('bt-tray-source')==='cloud'?'cloud':'local',cloudPage=0;
+let traySource=localStorage.getItem('bt-tray-source')==='cloud'?'cloud':'local',cloudPage=0,cloudSearchOpen=false;
 let lastTrack,func=false,clock=false,displayMode=0,bbe=0,trayPage=0;
 let messageTimer,previousTick='',dragging=false;
 
@@ -180,9 +180,12 @@ function syncTrayModeButtons(){
   key('folder').hidden=isCloud;
   key('scan').hidden=isCloud;
   key('cloud-up').hidden=!isCloud;
+  key('cloud-star').hidden=!isCloud;
+  key('cloud-search-toggle').hidden=!isCloud;
   key('cloud-play-folder').hidden=!isCloud;
-  key('cloud-refresh').hidden=!isCloud;
   key('cloud-settings').hidden=!isCloud;
+  const bar=find('.bt-cloudbar');
+  if(bar&&!isCloud)bar.hidden=true;
 }
 function listCloudTray(){
   syncTrayModeButtons();
@@ -190,15 +193,20 @@ function listCloudTray(){
   const api=window.cloudTray;
   const st=api?.state;
   const readout=find('.bt-trayhead small');
+  const bar=find('.bt-cloudbar');
+  const bmHost=find('.bt-cloud-bookmarks');
+  const searchForm=find('.bt-cloud-search-form');
   if(!window.musicCloud||!api||!st){
     readout.textContent='CLOUD UNAVAILABLE';
-    key('back').disabled=key('more').disabled=key('cloud-up').disabled=key('cloud-play-folder').disabled=key('cloud-refresh').disabled=true;
+    if(bar)bar.hidden=true;
+    key('back').disabled=key('more').disabled=key('cloud-up').disabled=key('cloud-star').disabled=key('cloud-search-toggle').disabled=key('cloud-play-folder').disabled=true;
     choices.append(textNode('div','当前预览环境未接入网盘服务。','deck-empty'));
     return;
   }
   if(!st.loadedConfig){
     readout.textContent='CONNECTING...';
-    key('back').disabled=key('more').disabled=key('cloud-up').disabled=key('cloud-play-folder').disabled=key('cloud-refresh').disabled=true;
+    if(bar)bar.hidden=true;
+    key('back').disabled=key('more').disabled=key('cloud-up').disabled=key('cloud-star').disabled=key('cloud-search-toggle').disabled=key('cloud-play-folder').disabled=true;
     choices.append(textNode('div','正在读取网盘配置…','deck-empty'));
     api.ensureConfig().then(()=>{
       if(!trays.hidden&&traySource==='cloud'){
@@ -210,7 +218,8 @@ function listCloudTray(){
   }
   if(!st.connected){
     readout.textContent='未连接网盘';
-    key('back').disabled=key('more').disabled=key('cloud-up').disabled=key('cloud-play-folder').disabled=key('cloud-refresh').disabled=true;
+    if(bar)bar.hidden=true;
+    key('back').disabled=key('more').disabled=key('cloud-up').disabled=key('cloud-star').disabled=key('cloud-search-toggle').disabled=key('cloud-play-folder').disabled=true;
     const box=textNode('div','','deck-empty bt-cloud-setup-empty');
     box.append(textNode('div','尚未连接百度网盘 / WebDAV'));
     const goBtn=document.createElement('button');
@@ -221,13 +230,37 @@ function listCloudTray(){
   }
   const dir=st.dir||'/';
   const parts=dir.split('/').filter(Boolean);
-  key('cloud-up').disabled=!parts.length||st.loading;
-  key('cloud-refresh').disabled=st.loading;
-  key('cloud-play-folder').disabled=!st.tracks.length||st.loading;
+  const isSearch=st.searchResults!==null;
+  const activeTracks=isSearch?st.searchResults:st.tracks;
+  const starred=api.isBookmarked(dir);
+  key('cloud-up').disabled=(!parts.length&&!isSearch)||st.loading;
+  key('cloud-star').disabled=st.loading||isSearch;
+  latch(key('cloud-star'),starred&&!isSearch);
+  key('cloud-star').textContent=starred?'★ 已藏':'☆ 书签';
+  key('cloud-search-toggle').disabled=st.loading;
+  latch(key('cloud-search-toggle'),cloudSearchOpen||isSearch);
+  key('cloud-play-folder').disabled=!activeTracks.length||st.loading;
+
+  // Render inline bookmarks + optional search bar inside the VFD glass
+  if(bar&&bmHost&&searchForm){
+    bmHost.replaceChildren();
+    for(const bm of st.bookmarks||[]){
+      const pill=document.createElement('button');
+      pill.type='button';pill.className='bt-bm-chip';
+      pill.dataset.a='cloud-dir';pill.dataset.path=bm.path;
+      pill.textContent='★ '+bm.name;pill.title=bm.path;
+      latch(pill,bm.path===dir&&!isSearch);
+      bmHost.append(pill);
+    }
+    searchForm.hidden=!cloudSearchOpen&&!isSearch;
+    bmHost.hidden=!(st.bookmarks?.length)||!searchForm.hidden;
+    bar.hidden=searchForm.hidden&&bmHost.hidden;
+  }
+
   if(st.loading){
-    readout.textContent=dir+' · 读取中…';
+    readout.textContent=(isSearch||cloudSearchOpen?'搜索中…':dir+' · 读取中…');
     key('back').disabled=key('more').disabled=true;
-    choices.append(textNode('div','正在读取网盘目录…','deck-empty'));
+    choices.append(textNode('div',isSearch||cloudSearchOpen?'正在全网盘检索音频…':'正在读取网盘目录…','deck-empty'));
     return;
   }
   if(st.error){
@@ -236,21 +269,23 @@ function listCloudTray(){
     choices.append(textNode('div',st.error,'deck-empty'));
     return;
   }
-  const entries=[
-    ...st.folders.map(f=>({kind:'dir',name:f.name,path:f.path})),
-    ...st.tracks.map((t,i)=>({kind:'track',index:i,song:t})),
-  ];
+  const entries=isSearch
+    ?activeTracks.map((t,i)=>({kind:'track',index:i,song:t}))
+    :[
+      ...st.folders.map(f=>({kind:'dir',name:f.name,path:f.path})),
+      ...activeTracks.map((t,i)=>({kind:'track',index:i,song:t})),
+    ];
   const pages=Math.max(1,Math.ceil(entries.length/6));
   if(cloudPage>=pages)cloudPage=pages-1;
   if(cloudPage<0)cloudPage=0;
   const first=cloudPage*6;
-  const shortDir=dir.length>22?'…'+dir.slice(-21):dir;
-  readout.textContent=`${shortDir}  ·  ${cloudPage+1}/${pages}`;
-  readout.title=`当前路径：${dir}（点击回到根目录）`;
+  const label=isSearch?`搜「${st.searchQuery}」`:(dir.length>20?'…'+dir.slice(-19):dir);
+  readout.textContent=`${label}  ·  ${cloudPage+1}/${pages}`;
+  readout.title=isSearch?'点击退出搜索回到根目录':`当前路径：${dir}（点击回到根目录）`;
   key('back').disabled=!cloudPage;
   key('more').disabled=first+6>=entries.length;
   if(!entries.length){
-    choices.append(textNode('div','该目录暂无子文件夹或音频文件。','deck-empty'));
+    choices.append(textNode('div',isSearch?'网盘中未找到匹配的音频文件。':'该目录暂无子文件夹或音频文件。','deck-empty'));
     return;
   }
   entries.slice(first,first+6).forEach(item=>{
@@ -270,8 +305,12 @@ function listCloudTray(){
       button.className='bt-cloud-track';
       button.dataset.a='cloud-track';
       button.dataset.id=song.path;
+      if(song.coverUrl){
+        button.classList.add('has-cover');
+        button.style.setProperty('--slot-cover',`url("${song.coverUrl.replace(/"/g,'\\"')}")`);
+      }
       const name=textNode('span',song.title);
-      const sub=[song.format,song.size?api.fmtBytes(song.size):'',song.cached?'已缓存':''].filter(Boolean).join(' · ');
+      const sub=[song.format,song.duration?time(song.duration):(song.size?api.fmtBytes(song.size):''),song.cached?'已缓存':''].filter(Boolean).join(' · ');
       name.append(textNode('small',sub||song.artist));
       button.append(textNode('b',two(item.index+1)),name);
       button.title=song.filename||song.title;
@@ -517,7 +556,10 @@ const deckControls=window.deckControls=Object.freeze({
   getBbe:()=>bbe,getClock:()=>clock,getSpectrum:()=>displayMode,
   setBbe(level){
     if(!Number.isInteger(level)||level<0||level>3)throw new Error('BBE 档位无效');
-    bbe=level;showLamps();showTitle('BBE · '+(bbe?'第 '+bbe+' 档':'关闭')+' · 灯效预览');
+    bbe=level;
+    window.applyBbeAudio?.(bbe);
+    showLamps();
+    showTitle('BBE · '+(bbe?'第 '+bbe+' 档 · 真实音频处理':'关闭（直通）'));
   },
   setClock(enabled){clock=!!enabled;latch(key('time'),clock);drawTime()},
   setSpectrum(mode){
@@ -534,25 +576,40 @@ const actions={
   more(){if(traySource==='cloud'){cloudPage++;listCloudTray()}else{trayPage++;listAlbums()}},
   'tray-local'(){setTraySource('local')},
   'tray-cloud'(){setTraySource('cloud')},
-  'cloud-dir'(button){cloudPage=0;return window.cloudTray?.loadDir(button.dataset.path)},
+  'cloud-dir'(button){cloudPage=0;cloudSearchOpen=false;return window.cloudTray?.loadDir(button.dataset.path)},
   'cloud-track'(button){
     const api=window.cloudTray;if(!api)return;
-    const song=api.state.tracks.find(t=>t.path===button.dataset.id);if(!song)return;
+    const list=api.state.searchResults!==null?api.state.searchResults:api.state.tracks;
+    const song=list.find(t=>t.path===button.dataset.id);if(!song)return;
     tray(false);
-    return api.playTrack(song,api.state.tracks);
+    return api.playTrack(song,list);
   },
   'cloud-up'(){
     const st=window.cloudTray?.state;if(!st)return;
+    if(st.searchResults!==null){cloudSearchOpen=false;cloudPage=0;window.cloudTray.clearSearch();return}
     const parts=(st.dir||'/').split('/').filter(Boolean);
     cloudPage=0;
     return window.cloudTray.loadDir('/'+parts.slice(0,-1).join('/')||'/');
   },
-  'cloud-play-folder'(){
-    const api=window.cloudTray;if(!api?.state?.tracks?.length)return;
-    tray(false);
-    return api.playFolder(api.state.tracks);
+  'cloud-star'(){const st=window.cloudTray?.state;if(st)window.cloudTray.toggleBookmark(st.dir)},
+  'cloud-search-toggle'(){
+    cloudSearchOpen=!cloudSearchOpen;
+    if(!cloudSearchOpen&&window.cloudTray?.state?.searchResults!==null)window.cloudTray.clearSearch();
+    else listCloudTray();
+    if(cloudSearchOpen)setTimeout(()=>find('.bt-cloud-search-input')?.focus(),30);
   },
-  'cloud-refresh'(){const api=window.cloudTray;if(api)return api.loadDir(api.state.dir)},
+  'cloud-search-clear'(){
+    cloudSearchOpen=false;
+    const inp=find('.bt-cloud-search-input');if(inp)inp.value='';
+    window.cloudTray?.clearSearch();
+  },
+  'cloud-play-folder'(){
+    const api=window.cloudTray;
+    const list=api?.state?.searchResults!==null?api?.state?.searchResults:api?.state?.tracks;
+    if(!list?.length)return;
+    tray(false);
+    return api.playFolder(list);
+  },
   'cloud-settings'(){tray(false);window.cloudTray?.openSettings()},
   album(button){
     const album=albums[Number(button.dataset.index)];
@@ -602,10 +659,20 @@ view.addEventListener('keydown',event=>{
 find('.bt-read').onclick=selectTime;
 find('.bt-trayhead small').onclick=()=>{
   if(traySource==='cloud'&&window.cloudTray?.state?.connected){
-    cloudPage=0;
+    cloudPage=0;cloudSearchOpen=false;
     window.cloudTray.loadDir('/');
   }
 };
+const traySearchForm=find('.bt-cloud-search-form');
+if(traySearchForm){
+  traySearchForm.onsubmit=event=>{
+    event.preventDefault();
+    const q=find('.bt-cloud-search-input')?.value||'';
+    cloudPage=0;
+    window.cloudTray?.search(q);
+  };
+}
+if(typeof getBbeLevel==='function'){bbe=getBbeLevel()}
 for(const target of [volumeArc,key('mute'),key('louder'),key('softer')]){
   target.addEventListener('wheel',event=>{event.preventDefault();adjust(-Math.sign(event.deltaY))},{passive:false});
 }

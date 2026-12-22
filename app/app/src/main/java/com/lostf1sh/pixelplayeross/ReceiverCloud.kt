@@ -50,12 +50,15 @@ class ReceiverCloud private constructor(private val appContext: Context) {
             ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg", ".opus",
             ".wma", ".ape", ".alac", ".aiff", ".aif", ".wv", ".dff", ".dsf"
         )
+        private val COVER_EXTS = setOf(".jpg", ".jpeg", ".png", ".webp")
+        private val COVER_PRIORITY = listOf("cover", "folder", "front", "album", "artwork", "folder_cover")
         private val MIME_BY_EXT = mapOf(
             ".mp3" to "audio/mpeg", ".flac" to "audio/flac", ".wav" to "audio/wav",
             ".m4a" to "audio/mp4", ".aac" to "audio/aac", ".ogg" to "audio/ogg",
             ".opus" to "audio/opus", ".wma" to "audio/x-ms-wma", ".ape" to "audio/x-ape",
             ".aiff" to "audio/aiff", ".aif" to "audio/aiff", ".wv" to "audio/wavpack",
-            ".alac" to "audio/mp4", ".dff" to "audio/dsd", ".dsf" to "audio/dsd"
+            ".alac" to "audio/mp4", ".dff" to "audio/dsd", ".dsf" to "audio/dsd",
+            ".jpg" to "image/jpeg", ".jpeg" to "image/jpeg", ".png" to "image/png", ".webp" to "image/webp"
         )
 
         @Volatile private var singleton: ReceiverCloud? = null
@@ -171,7 +174,167 @@ class ReceiverCloud private constructor(private val appContext: Context) {
     }
 
     private fun isAudioName(name: String): Boolean = extOf(name) in AUDIO_EXTS
+    private fun isCoverName(name: String): Boolean = extOf(name) in COVER_EXTS
+    private fun coverRank(name: String): Int {
+        val ext = extOf(name)
+        val stem = if (ext.isNotEmpty()) name.dropLast(ext.length).lowercase(Locale.ROOT) else name.lowercase(Locale.ROOT)
+        val idx = COVER_PRIORITY.indexOf(stem)
+        return if (idx >= 0) idx else 99
+    }
     private fun mimeFor(ext: String): String = MIME_BY_EXT[ext.lowercase(Locale.ROOT)] ?: "audio/mpeg"
+
+    private fun coverCacheFileFor(coverId: String, ext: String): File {
+        val dir = File(cacheDir, "covers").apply { mkdirs() }
+        val safeExt = if (ext.lowercase(Locale.ROOT) in COVER_EXTS) ext.lowercase(Locale.ROOT) else ".jpg"
+        return File(dir, sha256Prefix(coverId) + safeExt)
+    }
+
+    private fun coverUrlFor(coverId: String, ext: String): String {
+        val idEnc = URLEncoder.encode(coverId, "UTF-8")
+        val extEnc = URLEncoder.encode(ext, "UTF-8")
+        return "https://receiver.local/cloud-cover?id=$idEnc&ext=$extEnc"
+    }
+
+    fun loadCover(coverId: String, ext: String): Pair<String, ByteArray>? = try {
+        val file = coverCacheFileFor(coverId, ext)
+        if (file.exists() && file.length() > 0) {
+            mimeFor(ext) to file.readBytes()
+        } else {
+            val (bytes, mime) = fetchSmallBytes(coverId, 4 * 1024 * 1024)
+            try { file.writeBytes(bytes) } catch (_: Exception) {}
+            (mime.takeIf { it.startsWith("image/") } ?: mimeFor(ext)) to bytes
+        }
+    } catch (_: Exception) { null }
+
+    private fun fetchSmallBytes(trackId: String, maxBytes: Int): Pair<ByteArray, String> {
+        val (url, headers) = resolveUpstream(trackId)
+        openUpstream(url, headers, null).use { resp ->
+            if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
+            val input = resp.body.byteStream()
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(16384)
+            var total = 0
+            while (true) {
+                val n = input.read(buf)
+                if (n <= 0) break
+                total += n
+                if (total > maxBytes) throw IllegalStateException("文件超出大小限制")
+                out.write(buf, 0, n)
+            }
+            val mime = resp.header("Content-Type")?.substringBefore(';') ?: ""
+            return out.toByteArray() to mime
+        }
+    }
+
+    private fun decodeCueBytes(bytes: ByteArray): String {
+        if (bytes.isEmpty()) return ""
+        val slice = if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) {
+            bytes.copyOfRange(3, bytes.size)
+        } else bytes
+        val utf8 = String(slice, Charsets.UTF_8)
+        if (!utf8.contains('\uFFFD')) return utf8
+        return try { String(slice, java.nio.charset.Charset.forName("GB18030")) } catch (_: Exception) { utf8 }
+    }
+
+    private fun parseCueTimestamp(raw: String): Double? {
+        val m = Regex("^(\\d+):(\\d+):(\\d+)$").matchEntire(raw.trim()) ?: return null
+        return m.groupValues[1].toDouble() * 60.0 + m.groupValues[2].toDouble() + m.groupValues[3].toDouble() / 75.0
+    }
+
+    private fun expandCloudCues(cueItems: List<Triple<String, String, Long>>, tracks: MutableList<JSONObject>): MutableList<JSONObject> {
+        if (cueItems.isEmpty() || tracks.isEmpty()) return tracks
+        val expanded = mutableListOf<JSONObject>()
+        val consumed = HashSet<String>()
+        for ((cueName, cueId, cueSize) in cueItems.take(4)) {
+            if (cueSize > 262_144L) continue
+            try {
+                val (bytes, _) = fetchSmallBytes(cueId, 262_144)
+                val text = decodeCueBytes(bytes)
+                val parts = parseCueSheet(text, cueName, tracks)
+                if (parts.isNotEmpty()) {
+                    parts.forEach { p -> consumed.add(p.optString("sourceId")); expanded.add(p) }
+                }
+            } catch (_: Exception) {}
+        }
+        if (expanded.isEmpty()) return tracks
+        val merged = mutableListOf<JSONObject>()
+        tracks.filterTo(merged) { it.optString("path") !in consumed }
+        merged.addAll(expanded)
+        return merged
+    }
+
+    private fun parseCueSheet(text: String, cueName: String, dirTracks: List<JSONObject>): List<JSONObject> {
+        val lines = text.replace("\r\n", "\n").replace('\r', '\n').split('\n')
+        var albumTitle = cueName.removeSuffix(extOf(cueName))
+        var albumArtist = ""
+        var currentFile = ""
+        data class RawTrack(val num: Int, val file: String, var title: String = "", var artist: String = "", var start: Double? = null)
+        val rawTracks = mutableListOf<RawTrack>()
+        var current: RawTrack? = null
+        fun unquote(s: String) = s.trim().removeSurrounding("\"").trim()
+        for (rawLine in lines) {
+            val line = rawLine.trim()
+            if (line.isEmpty()) continue
+            Regex("^FILE\\s+(?:\"([^\"]+)\"|(\\S+))", RegexOption.IGNORE_CASE).find(line)?.let {
+                currentFile = it.groupValues[1].ifEmpty { it.groupValues[2] }; current = null; continue
+            }
+            Regex("^TRACK\\s+(\\d+)\\s+AUDIO", RegexOption.IGNORE_CASE).find(line)?.let {
+                current = RawTrack(it.groupValues[1].toInt(), currentFile).also { t -> rawTracks.add(t) }; continue
+            }
+            Regex("^TITLE\\s+(.+)$", RegexOption.IGNORE_CASE).find(line)?.let {
+                val v = unquote(it.groupValues[1])
+                if (current != null) current!!.title = v else if (v.isNotEmpty()) albumTitle = v
+                continue
+            }
+            Regex("^PERFORMER\\s+(.+)$", RegexOption.IGNORE_CASE).find(line)?.let {
+                val v = unquote(it.groupValues[1])
+                if (current != null) current!!.artist = v else albumArtist = v
+                continue
+            }
+            if (current != null) {
+                Regex("^INDEX\\s+01\\s+(\\d+:\\d+:\\d+)", RegexOption.IGNORE_CASE).find(line)?.let {
+                    current!!.start = parseCueTimestamp(it.groupValues[1])
+                }
+            }
+        }
+        val valid = rawTracks.filter { it.start != null }
+        if (valid.isEmpty()) return emptyList()
+        val cueStem = cueName.removeSuffix(extOf(cueName)).lowercase(Locale.ROOT)
+        fun findAudio(fileRef: String): JSONObject? {
+            val base = fileRef.replace('\\', '/').substringAfterLast('/').lowercase(Locale.ROOT)
+            val stem = base.substringBeforeLast('.')
+            return dirTracks.firstOrNull { it.optString("filename").lowercase(Locale.ROOT) == base }
+                ?: dirTracks.firstOrNull { it.optString("filename").lowercase(Locale.ROOT).substringBeforeLast('.') == stem }
+                ?: dirTracks.firstOrNull { it.optString("filename").lowercase(Locale.ROOT).substringBeforeLast('.') == cueStem }
+                ?: if (dirTracks.size == 1) dirTracks[0] else null
+        }
+        val out = mutableListOf<JSONObject>()
+        for (i in valid.indices) {
+            val cur = valid[i]
+            val src = findAudio(cur.file) ?: continue
+            val next = valid.getOrNull(i + 1)
+            val sameNext = if (next != null && findAudio(next.file)?.optString("path") == src.optString("path")) next else null
+            val start = cur.start!!
+            val end = sameNext?.start
+            val duration = if (end != null && end > start) end - start else 0.0
+            val copy = JSONObject(src.toString())
+            val srcPath = src.optString("path")
+            copy.put("path", "$srcPath#cue:${"%02d".format(cur.num)}")
+            copy.put("sourceId", srcPath)
+            copy.put("cueKey", "${src.optString("folder")}/$cueName")
+            copy.put("start", start)
+            if (end != null) copy.put("end", end) else copy.remove("end")
+            copy.put("duration", duration)
+            copy.put("title", cur.title.ifEmpty { "第 ${"%02d".format(cur.num)} 轨" })
+            copy.put("artist", cur.artist.ifEmpty { albumArtist.ifEmpty { src.optString("artist") } })
+            copy.put("albumArtist", albumArtist.ifEmpty { src.optString("albumArtist") })
+            copy.put("album", albumTitle.ifEmpty { src.optString("album") })
+            copy.put("format", "CUE·${src.optString("format", "AUDIO")}")
+            copy.put("track", cur.num)
+            out.add(copy)
+        }
+        return out
+    }
 
     private fun sha256Prefix(text: String): String =
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
@@ -422,6 +585,8 @@ class ReceiverCloud private constructor(private val appContext: Context) {
         val collator = Collator.getInstance(Locale.CHINA)
         val folderList = mutableListOf<JSONObject>()
         val trackList = mutableListOf<JSONObject>()
+        val coverList = mutableListOf<Triple<String, String, String>>()
+        val cueList = mutableListOf<Triple<String, String, Long>>()
         val items = data.optJSONArray("list") ?: JSONArray()
         for (i in 0 until items.length()) {
             val item = items.getJSONObject(i)
@@ -445,18 +610,73 @@ class ReceiverCloud private constructor(private val appContext: Context) {
                         .put("duration", 0).put("disc", 1).put("track", 0)
                         .put("uri", streamUrl).put("url", streamUrl).put("cached", cached)
                 )
+            } else if (isCoverName(name) && item.optLong("size", 0L) <= 4 * 1024 * 1024L) {
+                val fsid = item.optString("fs_id")
+                coverList.add(Triple(name, "cloud:baidu:$fsid", extOf(name)))
+            } else if (name.lowercase(Locale.ROOT).endsWith(".cue")) {
+                val fsid = item.optString("fs_id")
+                cueList.add(Triple(name, "cloud:baidu:$fsid", item.optLong("size", 0L)))
             }
         }
         folderList.sortWith { a, b -> collator.compare(a.optString("name"), b.optString("name")) }
         trackList.sortWith { a, b -> collator.compare(a.optString("filename"), b.optString("filename")) }
+        coverList.sortBy { coverRank(it.first) }
+        val coverUrl = coverList.firstOrNull()?.let { coverUrlFor(it.second, it.third) } ?: ""
+        val finalTracks = expandCloudCues(cueList, trackList)
         val folders = JSONArray().apply { folderList.forEach { put(it) } }
         val tracks = JSONArray().apply {
-            trackList.forEachIndexed { idx, obj -> obj.put("track", idx + 1); put(obj) }
+            finalTracks.forEachIndexed { idx, obj ->
+                if (!obj.has("cueKey")) obj.put("track", idx + 1)
+                if (coverUrl.isNotEmpty()) obj.put("coverUrl", coverUrl)
+                put(obj)
+            }
         }
         val (bytes, count) = cacheStats()
-        return JSONObject().put("mode", "baidu").put("dir", dir)
+        return JSONObject().put("mode", "baidu").put("dir", dir).put("coverUrl", coverUrl)
             .put("folders", folders).put("tracks", tracks)
             .put("cacheBytes", bytes).put("cacheCount", count)
+    }
+
+    private fun searchBaidu(keyword: String, dirInput: String?, retried: Boolean = false): JSONObject {
+        val q = keyword.trim()
+        require(q.isNotEmpty()) { "请输入搜索关键词" }
+        val token = ensureBaiduToken()
+        val dir = normalizeDir(dirInput?.ifBlank { null } ?: prefs.getString("baiduRoot", "/"))
+        val url = "https://pan.baidu.com/rest/2.0/xpan/file?method=search&key=${URLEncoder.encode(q, "UTF-8")}&dir=${URLEncoder.encode(dir, "UTF-8")}&recursion=1&access_token=${URLEncoder.encode(token, "UTF-8")}"
+        val data = fetchJson(url, mapOf("User-Agent" to BAIDU_UA))
+        val errno = data.optInt("errno", 0)
+        if ((errno == 111 || errno == -6) && !retried && refreshBaiduToken()) {
+            return searchBaidu(q, dir, true)
+        }
+        if (errno != 0) throw IllegalStateException("网盘搜索失败 (errno $errno)")
+        val tracks = JSONArray()
+        val items = data.optJSONArray("list") ?: JSONArray()
+        var idx = 0
+        for (i in 0 until items.length()) {
+            val item = items.getJSONObject(i)
+            val name = item.optString("server_filename")
+            if (item.optInt("isdir", 0) == 1 || !isAudioName(name)) continue
+            val itemPath = normalizeDir(item.optString("path"))
+            val parentDir = itemPath.substringBeforeLast('/', "").ifEmpty { "/" }
+            val meta = parseTrackMeta(name, parentDir)
+            val fsid = item.optString("fs_id")
+            val id = "cloud:baidu:$fsid"
+            val streamUrl = streamUrlFor(id, meta.ext)
+            val cached = cacheFileFor(id, meta.ext).exists()
+            tracks.put(
+                JSONObject()
+                    .put("path", id).put("sourceId", id).put("cloud", true).put("cloudProvider", "baidu")
+                    .put("fsid", fsid).put("remotePath", itemPath).put("filename", name)
+                    .put("title", meta.title).put("artist", meta.artist).put("albumArtist", meta.artist)
+                    .put("album", meta.album).put("folder", parentDir).put("format", meta.format).put("ext", meta.ext)
+                    .put("size", item.optLong("size", 0L)).put("mtime", item.optLong("server_mtime", 0L))
+                    .put("duration", 0).put("disc", 1).put("track", ++idx)
+                    .put("uri", streamUrl).put("url", streamUrl).put("cached", cached)
+            )
+        }
+        val (bytes, count) = cacheStats()
+        return JSONObject().put("mode", "baidu").put("dir", dir).put("keyword", q)
+            .put("tracks", tracks).put("cacheBytes", bytes).put("cacheCount", count)
     }
 
     private fun webdavAuthHeader(): Pair<String, String>? {
@@ -484,7 +704,7 @@ class ReceiverCloud private constructor(private val appContext: Context) {
         .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
         .replace("&quot;", "\"").replace("&apos;", "'")
 
-    private fun listWebDav(dirInput: String?): JSONObject {
+    private fun listWebDav(dirInput: String?, expandCues: Boolean = true): JSONObject {
         val dir = normalizeDir(dirInput?.ifBlank { null } ?: prefs.getString("webdavRoot", "/"))
         val target = webdavTargetUrl(dir).let { if (it.endsWith("/")) it else "$it/" }
         val reqBuilder = Request.Builder()
@@ -495,7 +715,7 @@ class ReceiverCloud private constructor(private val appContext: Context) {
         val xml = httpClient.newCall(reqBuilder.build()).execute().use { resp ->
             if (resp.code == 401 || resp.code == 403) throw IllegalStateException("WebDAV 认证失败，请检查用户名与密码")
             if (resp.code !in 200..299) throw IllegalStateException("WebDAV 目录读取失败 (HTTP ${resp.code})")
-            resp.body?.string() ?: ""
+            resp.body.string()
         }
         val baseUri = URI(target)
         val reqPath = URLDecoder.decode(baseUri.rawPath ?: "/", "UTF-8").trimEnd('/').ifEmpty { "/" }
@@ -507,6 +727,8 @@ class ReceiverCloud private constructor(private val appContext: Context) {
         val collator = Collator.getInstance(Locale.CHINA)
         val folderList = mutableListOf<JSONObject>()
         val trackList = mutableListOf<JSONObject>()
+        val coverList = mutableListOf<Triple<String, String, String>>()
+        val cueList = mutableListOf<Triple<String, String, Long>>()
         val seen = HashSet<String>()
 
         for (match in responseRe.findAll(xml)) {
@@ -520,6 +742,7 @@ class ReceiverCloud private constructor(private val appContext: Context) {
             val isDir = dirRe.containsMatchIn(block) || hrefRaw.endsWith("/")
             val name = decodedPath.split('/').filter { it.isNotEmpty() }.lastOrNull() ?: continue
             val relPath = normalizeDir((if (dir == "/") "" else dir) + "/" + name)
+            val size = lenRe.find(block)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
             if (isDir) {
                 folderList.add(JSONObject().put("name", name).put("path", relPath).put("mtime", 0L))
             } else if (isAudioName(name)) {
@@ -528,7 +751,6 @@ class ReceiverCloud private constructor(private val appContext: Context) {
                 trackUrls[id] = resolved.toString()
                 val streamUrl = streamUrlFor(id, meta.ext)
                 val cached = cacheFileFor(id, meta.ext).exists()
-                val size = lenRe.find(block)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
                 trackList.add(
                     JSONObject()
                         .put("path", id).put("sourceId", id).put("cloud", true).put("cloudProvider", "webdav")
@@ -538,18 +760,62 @@ class ReceiverCloud private constructor(private val appContext: Context) {
                         .put("size", size).put("mtime", 0L).put("duration", 0).put("disc", 1).put("track", 0)
                         .put("uri", streamUrl).put("url", streamUrl).put("cached", cached)
                 )
+            } else if (isCoverName(name) && size <= 4 * 1024 * 1024L) {
+                val id = "cloud:webdav:$relPath"
+                trackUrls[id] = resolved.toString()
+                coverList.add(Triple(name, id, extOf(name)))
+            } else if (name.lowercase(Locale.ROOT).endsWith(".cue")) {
+                val id = "cloud:webdav:$relPath"
+                trackUrls[id] = resolved.toString()
+                cueList.add(Triple(name, id, size))
             }
         }
         folderList.sortWith { a, b -> collator.compare(a.optString("name"), b.optString("name")) }
         trackList.sortWith { a, b -> collator.compare(a.optString("filename"), b.optString("filename")) }
+        coverList.sortBy { coverRank(it.first) }
+        val coverUrl = coverList.firstOrNull()?.let { coverUrlFor(it.second, it.third) } ?: ""
+        val finalTracks = if (expandCues) expandCloudCues(cueList, trackList) else trackList
         val folders = JSONArray().apply { folderList.forEach { put(it) } }
         val tracks = JSONArray().apply {
-            trackList.forEachIndexed { idx, obj -> obj.put("track", idx + 1); put(obj) }
+            finalTracks.forEachIndexed { idx, obj ->
+                if (!obj.has("cueKey")) obj.put("track", idx + 1)
+                if (coverUrl.isNotEmpty()) obj.put("coverUrl", coverUrl)
+                put(obj)
+            }
         }
         val (bytes, count) = cacheStats()
-        return JSONObject().put("mode", "webdav").put("dir", dir)
+        return JSONObject().put("mode", "webdav").put("dir", dir).put("coverUrl", coverUrl)
             .put("folders", folders).put("tracks", tracks)
             .put("cacheBytes", bytes).put("cacheCount", count)
+    }
+
+    private fun searchWebDav(keyword: String, dirInput: String?): JSONObject {
+        val q = keyword.trim().lowercase(Locale.ROOT)
+        require(q.isNotEmpty()) { "请输入搜索关键词" }
+        val startDir = normalizeDir(dirInput?.ifBlank { null } ?: prefs.getString("webdavRoot", "/"))
+        val queue = ArrayDeque<Pair<String, Int>>().apply { add(startDir to 0) }
+        val visited = HashSet<String>()
+        val found = JSONArray()
+        while (queue.isNotEmpty() && visited.size < 32 && found.length() < 120) {
+            val (dir, depth) = queue.removeFirst()
+            if (!visited.add(dir)) continue
+            try {
+                val listed = listWebDav(dir, false)
+                val tracks = listed.optJSONArray("tracks") ?: JSONArray()
+                for (i in 0 until tracks.length()) {
+                    val t = tracks.getJSONObject(i)
+                    val hay = "${t.optString("title")} ${t.optString("artist")} ${t.optString("filename")} ${t.optString("folder")}".lowercase(Locale.ROOT)
+                    if (hay.contains(q)) found.put(t)
+                }
+                if (depth < 3) {
+                    val folders = listed.optJSONArray("folders") ?: JSONArray()
+                    for (i in 0 until folders.length()) queue.add(folders.getJSONObject(i).optString("path") to (depth + 1))
+                }
+            } catch (_: Exception) {}
+        }
+        val (bytes, count) = cacheStats()
+        return JSONObject().put("mode", "webdav").put("dir", startDir).put("keyword", keyword.trim())
+            .put("tracks", found).put("cacheBytes", bytes).put("cacheCount", count)
     }
 
     private fun resolveBaiduDlink(fsid: String, retried: Boolean = false): String {
@@ -835,6 +1101,11 @@ class ReceiverCloud private constructor(private val appContext: Context) {
                     "list" -> {
                         val mode = prefs.getString("mode", "baidu") ?: "baidu"
                         if (mode == "webdav") listWebDav(payload.optString("dir")) else listBaidu(payload.optString("dir"))
+                    }
+                    "search" -> {
+                        val mode = prefs.getString("mode", "baidu") ?: "baidu"
+                        if (mode == "webdav") searchWebDav(payload.optString("keyword"), payload.optString("dir"))
+                        else searchBaidu(payload.optString("keyword"), payload.optString("dir"))
                     }
                     "clearCache" -> clearCache()
                     "openExternal" -> {

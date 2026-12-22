@@ -229,13 +229,22 @@ setInterval(()=>{
             <small>CD CHANGER</small>
             <button data-a="close" aria-label="关闭专辑列表">返回</button>
           </div>
+          <div class="bt-cloudbar" hidden>
+            <div class="bt-cloud-bookmarks"></div>
+            <form class="bt-cloud-search-form" hidden>
+              <input type="search" class="bt-cloud-search-input" placeholder="搜索整个网盘音频（歌名 / 歌手）…" aria-label="搜索网盘音频">
+              <button type="submit">搜</button>
+              <button type="button" data-a="cloud-search-clear">×</button>
+            </form>
+          </div>
           <div class="bt-list"></div>
           <div class="bt-trayfoot">
             <button data-a="back" aria-label="上一页">◀</button>
             <button data-a="folder">导入音乐</button><button data-a="scan">添加文件夹</button>
             <button data-a="cloud-up" hidden>↑ 上级</button>
-            <button data-a="cloud-play-folder" hidden>▶ 整夹播放</button>
-            <button data-a="cloud-refresh" hidden>刷新</button>
+            <button data-a="cloud-star" aria-pressed="false" hidden>★ 书签</button>
+            <button data-a="cloud-search-toggle" aria-pressed="false" hidden>搜歌</button>
+            <button data-a="cloud-play-folder" hidden>▶ 整夹</button>
             <button data-a="cloud-settings" hidden>设置</button>
             <button data-a="more" aria-label="下一页">▶</button>
           </div>
@@ -245,7 +254,7 @@ setInterval(()=>{
       <div class="bt-right">
         <button data-a="eq" title="打开均衡器" class="bt-aqua" aria-pressed="true">EQ</button>
         <button data-a="sur" title="打开 DSP 音频处理" class="bt-aqua" aria-pressed="false">SUR</button>
-        <button data-a="bbe" title="BBE 三档灯效预览，暂不改变音频" class="bt-aqua" aria-pressed="true">BBE</button>
+        <button data-a="bbe" title="BBE 真实低频轮廓与高频清晰度处理（3 档）" class="bt-aqua" aria-pressed="false">BBE</button>
         <em>BBE</em>
         <button data-a="next" data-receiver-seek="1" title="短按下一曲，长按快进" aria-label="下一曲"><svg viewBox="0 0 34 16" aria-hidden="true"><path fill="currentColor" d="M2 1v14l12-7zm13 0v14l12-7zm13 0h4v14h-4z"/></svg><small>UP</small></button>
         <button data-a="prev" data-receiver-seek="-1" title="短按上一曲，长按快退" aria-label="上一曲"><small>DN</small><svg viewBox="0 0 34 16" aria-hidden="true"><path fill="currentColor" d="M32 1v14L20 8zM19 1v14L7 8zM6 1H2v14h4z"/></svg></button>
@@ -281,6 +290,7 @@ setInterval(()=>{
 <script src="receiver-control.js"></script>
 <script src="receiver-assistant.js"></script>
 <script src="ai-panel.js"></script>
+<script src="bbe-hires.js"></script>
 <link rel="stylesheet" href="cloud.css">
 <script src="cloud.js"></script>
 <link rel="stylesheet" href="station.css">

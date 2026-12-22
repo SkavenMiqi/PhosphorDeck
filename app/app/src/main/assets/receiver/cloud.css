@@ -116,6 +116,14 @@ body.deck-playing .cloud-call{display:none}
 
 .cloud-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
 .cloud-toolbar .key{min-height:36px!important;padding:6px 14px!important;font-size:12px!important}
+.cloud-remote-search{display:flex;flex:1 1 240px;gap:6px;min-width:180px}
+.cloud-dir-cover{width:40px;height:40px;object-fit:cover;border-radius:3px;border:1px solid #48636f;box-shadow:0 2px 4px #000}
+.cloud-bm-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 10px;padding:6px 10px;border-radius:3px;
+  background:#070c10;border:1px solid #16232b}
+.cloud-bm-label{font:600 9px Consolas,monospace;letter-spacing:.14em;color:#d6a760;margin-right:4px}
+.cloud-bm-pill{min-height:26px!important;padding:3px 10px!important;font-size:11px!important}
+.cloud-bm-pill[data-behavior=toggle]{padding-top:8px!important}
+.cloud-bm-pill[data-behavior=toggle]::before{top:3px;width:10px;margin-left:-5px;height:2px}
 .cloud-filter{
   flex:1 1 200px;min-width:140px;padding:8px 12px;border-radius:3px;outline:0;
   background:repeating-linear-gradient(0deg,#8ff5dc06 0 1px,transparent 1px 3px),radial-gradient(120% 140% at 50% 0,#0b191d,#020608);

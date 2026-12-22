@@ -10,38 +10,55 @@ import kotlin.math.*
 
 /** App-owned PCM processing; does not depend on a device's five-band Equalizer effect. */
 object ReceiverDspState {
-    data class Settings(val gains: DoubleArray = DoubleArray(10), val preamp: Double = 0.0, val enabled: Boolean = true)
+    data class Settings(val gains: DoubleArray = DoubleArray(10), val preamp: Double = 0.0, val enabled: Boolean = true, val bbeLevel: Int = 0)
     @Volatile var settings = Settings()
     @Volatile var spectrum = DoubleArray(24)
     @Volatile var sampleRate = 0
     @Volatile var clipped = false
     val frequencies = doubleArrayOf(60.0,170.0,310.0,600.0,1000.0,3000.0,6000.0,12000.0,14000.0,16000.0)
+    val bbeFrequencies = doubleArrayOf(80.0, 4500.0, 10000.0)
+    val bbeCurves = arrayOf(
+        doubleArrayOf(0.0, 0.0, 0.0, 0.0),
+        doubleArrayOf(1.2, 1.0, 1.2, -1.2),
+        doubleArrayOf(2.2, 2.0, 2.4, -2.4),
+        doubleArrayOf(3.2, 3.0, 3.5, -3.5)
+    )
 }
 
 class ReceiverEqCore(private val rate: Int, channels: Int) {
     private var applied: ReceiverDspState.Settings? = null
-    private val coefficients = Array(10) { doubleArrayOf(1.0,0.0,0.0,0.0,0.0) }
-    private val history = Array(channels) { Array(10) { DoubleArray(2) } }
+    private val coefficients = Array(13) { doubleArrayOf(1.0,0.0,0.0,0.0,0.0) }
+    private val history = Array(channels) { Array(13) { DoubleArray(2) } }
     private var gain = 1.0
     private var targetGain = 1.0
+    private fun peakingCoeffs(frequency: Double, db: Double, q: Double = 1.0): DoubleArray {
+        val safeDb = if (frequency < rate * .48) db else 0.0
+        val a = 10.0.pow(safeDb / 40.0)
+        val w = 2 * PI * frequency.coerceAtMost(rate * .48) / rate
+        val alpha = sin(w) / (2.0 * q)
+        val a0 = 1.0 + alpha / a
+        return doubleArrayOf((1 + alpha * a) / a0, -2 * cos(w) / a0, (1 - alpha * a) / a0, -2 * cos(w) / a0, (1 - alpha / a) / a0)
+    }
     fun process(input: Double, channel: Int): Double {
         val settings = ReceiverDspState.settings
         if (applied !== settings) {
             for (band in 0..9) {
-                val frequency = ReceiverDspState.frequencies[band]
-                val db = if(settings.enabled && frequency < rate * .48) settings.gains[band] else 0.0
-                val a = 10.0.pow(db / 40); val w = 2 * PI * frequency.coerceAtMost(rate * .48) / rate
-                val alpha = sin(w) / 2.0; val a0 = 1 + alpha / a
-                coefficients[band] = doubleArrayOf((1+alpha*a)/a0,-2*cos(w)/a0,(1-alpha*a)/a0,-2*cos(w)/a0,(1-alpha/a)/a0)
+                val db = if (settings.enabled) settings.gains[band] else 0.0
+                coefficients[band] = peakingCoeffs(ReceiverDspState.frequencies[band], db, 1.0)
             }
-            // Parameter updates clear residual states; preamp is smoothed below.
+            val bbe = ReceiverDspState.bbeCurves[settings.bbeLevel.coerceIn(0, 3)]
+            for (i in 0..2) {
+                coefficients[10 + i] = peakingCoeffs(ReceiverDspState.bbeFrequencies[i], bbe[i], if (i == 0) 0.75 else 0.9)
+            }
+            // Parameter updates clear residual states; preamp + BBE trim is smoothed below.
             history.forEach { bands -> bands.forEach { it.fill(0.0) } }
-            targetGain = 10.0.pow((if(settings.enabled) settings.preamp else 0.0)/20)
+            val eqPreamp = if (settings.enabled) settings.preamp else 0.0
+            targetGain = 10.0.pow((eqPreamp + bbe[3]) / 20.0)
             applied = settings
         }
         if(channel==0) gain += (targetGain-gain)*.002
         var sample = input * gain
-        for (band in 0..9) {
+        for (band in 0..12) {
             val c=coefficients[band];val h=history[channel][band]
             val output=c[0]*sample+h[0]
             h[0]=c[1]*sample-c[3]*output+h[1];h[1]=c[2]*sample-c[4]*output

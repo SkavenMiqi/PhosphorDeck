@@ -126,11 +126,18 @@ body[data-station-page=eq] .eq-panel.st-plate{padding-top:13px;padding-bottom:62
 body[data-station-page=eq] .eq-actions{margin-top:7px!important}
 body[data-station-page=eq] .eq-actions .key{min-height:34px!important;padding-top:10px!important;padding-bottom:4px!important}
 .st-ate-section{margin-top:7px;padding-top:7px;border-top:1px solid #000;box-shadow:0 -1px #ffffff12 inset}
-.st-ate-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.st-ate-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}
 .st-ate-head span{font:600 9px Consolas,'Microsoft YaHei',monospace;letter-spacing:.12em;color:#e0bc78;text-shadow:0 0 4px #ffb35c44}
-.st-auto-preamp{min-height:24px!important;padding:2px 10px!important;font:600 10px 'Segoe UI','Microsoft YaHei',sans-serif!important;letter-spacing:.08em;
-  color:#ffd591!important;background:linear-gradient(#4c3c24,#281e11 85%,#19120a)!important;border-color:#9e7a42 #140f08 #0a0704 #705730!important}
-.st-ate-bank{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.st-pmeq-tools{display:flex;align-items:center;gap:6px}
+.st-tool-key,.st-auto-preamp{min-height:24px!important;padding:2px 9px!important;font:600 10px 'Segoe UI','Microsoft YaHei',sans-serif!important;letter-spacing:.06em}
+.st-ab-key[data-behavior=toggle]{padding-top:7px!important}
+.st-ab-key[data-behavior=toggle]::before{top:2px;width:10px;margin-left:-5px;height:2px}
+.st-auto-preamp{color:#ffd591!important;background:linear-gradient(#4c3c24,#281e11 85%,#19120a)!important;border-color:#9e7a42 #140f08 #0a0704 #705730!important}
+.st-ate-bank{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.st-user-slot{display:flex;gap:2px;min-width:0}
+.st-user-key{flex:1;min-width:0}
+.st-slot-save{flex:0 0 22px;min-width:22px!important;min-height:36px!important;padding:0!important;font-size:10px!important;color:#8fe8ff!important}
+@media(max-width:760px){.st-ate-bank{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .st-ate-key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:36px!important;padding:9px 4px 4px!important;
   background:linear-gradient(#35322e,#1e1d20 15%,#141418 88%,#0e0e11)!important;
   border-color:#7d6b4d #121010 #070607 #524738!important;color:#d6c7a9!important}

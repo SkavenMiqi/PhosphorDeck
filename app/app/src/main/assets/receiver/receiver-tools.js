@@ -18,11 +18,24 @@ async function cycleSegment(){
  }catch(error){talkDialog('A/B 区间循环',dialog=>dialog.append(textNode('p',error.message)))}
 }
 function signalInfo(){
- const song=diskLibrary.tracks[diskIndex];
- const values=[['当前曲目',song?.title||localName||'未选择'],['艺术家',song?.artist||'未知'],['专辑',song?.album||'未知'],
- ['源采样率',song?.sampleRate?song.sampleRate+' Hz':'未读取'],['源码率',song?.bitrate?Math.round(song.bitrate/1000)+' kbps':'未读取'],
- ['播放路径',window.AndroidMedia?'Android Media3 / 系统 PCM':nativeMode?'mpv / WASAPI':'Web Audio / 系统输出'],
- ['EQ',eqEnabled?'开启 / 前级 '+eqPreamp.toFixed(1)+' dB':'旁路'],['区间循环',segmentStatus()]];
+ const song=songsById.get(playback?.current)||diskLibrary.tracks[diskIndex];
+ const spec=window.phoneAudioSpec;
+ const rate=spec?.sampleRate||song?.sampleRate||0;
+ const bits=spec?.bitsPerSample||song?.bitsPerSample||0;
+ const bitrate=spec?.bitrate||song?.bitrate||0;
+ const codec=spec?.codec||song?.format||'';
+ const bbe=typeof getBbeLevel==='function'?getBbeLevel():0;
+ const values=[
+  ['当前曲目',song?.title||localName||'未选择'],
+  ['艺术家',song?.artist||'未知'],
+  ['专辑 / 目录',song?.album||song?.folder||'未知'],
+  ['编码格式',codec||'未知'],
+  ['源采样率 / 位深',rate||bits?[bits?bits+'-bit':'',rate?(rate/1000).toFixed(rate%1000?1:0)+' kHz':''].filter(Boolean).join(' / '):'未读取'],
+  ['源码率',bitrate?Math.round(bitrate/1000)+' kbps':'未读取'],
+  ['播放路径',window.AndroidMedia?(song?.cloud?'网盘代理 → Android Media3':'Android Media3 / 系统 PCM'):nativeMode?'mpv / WASAPI':(song?.cloud?'网盘代理 → Web Audio':'Web Audio / 系统输出')],
+  ['EQ / BBE',(eqEnabled?'开启 / 前级 '+eqPreamp.toFixed(1)+' dB':'旁路')+' · BBE '+(bbe?'第 '+bbe+' 档':'关')],
+  ['区间循环',segmentStatus()]
+ ];
  if(!window.AndroidMedia){values.push(['软件输出',nativeMode?nativeSummary():(audioContext?.sampleRate||'未建立')+' Hz']);}
  return values;
 }
