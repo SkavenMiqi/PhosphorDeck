@@ -3,10 +3,7 @@
 const panel=document.querySelector('#bt-advice'),header=panel.firstElementChild;
 const face=document.querySelector('.bt-bus-face'),dock=document.querySelector('.deck-dock [data-a=ai]');
 const detail=document.querySelector('.bt-range');
-const launcher=talkButton('AI',toggle,'ai-call');
-launcher.title='AI 控制台 (Ctrl + I)';
-launcher.ariaLabel='打开 AI 控制台';
-bottomNavigation.after(launcher);
+dock.title='AI 控制台 (Ctrl + I)';
 document.body.append(panel);
 panel.className='ai-panel';
 panel.setAttribute('role','dialog');
@@ -54,8 +51,8 @@ let timer,focusBefore,task,pending,recognition,voiceTimer;
 const isOpen=()=>!panel.hidden;
 const show=(node,value)=>{if(node.textContent!==value)node.textContent=value};
 function syncKeys(){
-  for(const button of [face,dock,launcher]){
-    const expanded=isOpen()&&(button===launcher?page!=='player':page==='player');
+  for(const button of [face,dock]){
+    const expanded=isOpen();
     button.setAttribute('aria-controls',panel.id);
     button.setAttribute('aria-expanded',String(expanded));
     talkLatch(button,expanded);
@@ -63,7 +60,6 @@ function syncKeys(){
   const fn=document.querySelector('.bt-func [data-a=track][data-number="11"]');
   if(fn&&page==='player')latch(fn,isOpen());
 }
-new MutationObserver(syncKeys).observe(document.getElementById('deck-view'),{attributes:true,attributeFilter:['hidden']});
 syncKeys();
 
 function command(label,text){

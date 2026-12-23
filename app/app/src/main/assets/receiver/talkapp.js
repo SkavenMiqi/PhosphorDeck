@@ -144,8 +144,8 @@ function renderAI(forceLatest=false){
  const focused=same&&document.activeElement.matches('.talk-composer textarea');
  const caret=focused?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
  const root=textNode('section','','talkapp-chat');root.style.setProperty('--chat-font',talkFont+'px');
- const top=textNode('div','','talk-modelbar');
- top.append(textNode('span','','talk-led '+(localMode()?'local':'connected')),talkButton(localMode()?'本地助手  /  模型设置':aiConfig.model,talkSettings,'talk-model'));
+ const top=textNode('div','','talk-modelbar eq-head');
+ top.append(textNode('span','','talk-led '+(localMode()?'local':'connected')),textNode('span','AI / 音乐助手','talk-heading'),talkButton(localMode()?'本地助手  /  模型设置':aiConfig.model,talkSettings,'talk-model'));
  for(const [icon,title,action] of [['☰','历史对话',talkHistory],['⚙','模型接口设置',talkSettings],['⋮','工作台菜单',talkMenu]]){
   const key=talkButton(icon,action,'talk-icon');key.ariaLabel=key.title=title;top.append(key);
  }

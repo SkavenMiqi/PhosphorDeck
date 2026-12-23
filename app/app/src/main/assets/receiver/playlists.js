@@ -49,12 +49,11 @@ function playListFrom(list,id){
  const ids=list.ids.filter(isPlayable);if(!ids.length)return;
  playback.ids=ids;queueTab='queue';return startQueued(ids.includes(id)?id:ids[0]);
 }
-function savedListsView(){
+function savedListsView(bar){
  const actions=textNode('div','','record-tabs');
  const save=receiverKey('保存当前队列',()=>playlistDialog());save.disabled=!playback.ids.some(id=>!temporarySongs.has(id));actions.append(save);
  if(window.musicLibrary?.openPlaylist)actions.append(receiverKey('导入 M3U',importPlaylist));
- screen.append(actions);
- if(playlistNotice)screen.append(textNode('p',playlistNotice,'eq-status'));
+ bar.append(actions);
  if(!savedPlaylists.length)screen.append(textNode('p','在播放队列中排好顺序，就能把它存为歌单。'+(window.musicLibrary?.openPlaylist?'导入 M3U 时只匹配已入库的本地文件。':''),'eq-status'));
  for(const list of savedPlaylists){
   const ids=list.ids.filter(isPlayable);

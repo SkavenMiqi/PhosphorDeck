@@ -199,7 +199,7 @@ async function browse(ids){
  result.fullPinyin=screen.querySelectorAll('.record-title').length===1&&screen.querySelector('.record-title').textContent.includes('海岸线');
  search('hax lucia');
  result.initials=screen.querySelectorAll('.record-title').length===1&&localTalkReply('搜索 hax').tracks?.[0]===ids[1];
- search('航');click('.title .key','多选');click('.selection-controls .key','全选结果');
+ search('航');click('.record-tabs .key','多选');click('.selection-controls .key','全选结果');
  result.batchSelection=screen.querySelectorAll('.record-title[aria-pressed=true]').length===2&&document.body.scrollWidth<=innerWidth;
  click('.selection-controls .key','收藏');
  result.batchFavorites=ids.every(id=>favoriteIds.has(id))&&screen.querySelector('.selection-controls .key').ariaPressed==='true';
@@ -239,7 +239,7 @@ async function groupActions(ids){
  const first=screen.querySelector('details');first.open=true;first.dispatchEvent(new Event('toggle'));
  first.querySelectorAll('.record-tabs .key')[1].click();
  result.shelfAppend=page==='playlist'&&playback.ids.join()===[ids[1],ids[0]].join()&&!playing&&Math.abs(audio.currentTime-3.25)<.02;
- page='tracks';render();screen.querySelector('.title .key').click();
+ page='tracks';render();screen.querySelector('.record-tabs [aria-label="多选曲目"]').click();
  screen.querySelector('.selection-controls .key').click();
  screen.querySelector('.selection-controls .key:last-child').click();
  document.querySelector('.talk-dialog input').value='两首归航';document.querySelector('.talk-dialog .key').click();
@@ -258,8 +258,8 @@ async function start(ids){
  enqueue(ids[0],true);openQueue();
  result.queueEdit=audio.currentSrc===src&&Math.abs(audio.currentTime-3.25)<.05&&playback.ids.join() === [ids[1],ids[0],ids[2]].join();
  result.queueUI=document.querySelectorAll('.record-row').length===3&&document.querySelectorAll('.record-title[aria-pressed=true]').length===1&&!!document.querySelector('.queue-mini');
- const bounds={width:innerWidth,body:document.body.scrollWidth,mini:document.querySelector('.queue-mini').getBoundingClientRect().bottom,nav:document.querySelector('.navigation').getBoundingClientRect().top};
- result.queueMobile=bounds.body<=bounds.width&&Math.abs(bounds.width-375)<=1&&bounds.mini<=bounds.nav||bounds;
+ const bounds={width:innerWidth,body:document.body.scrollWidth,mini:document.querySelector('.queue-mini').getBoundingClientRect(),nav:document.querySelector('.navigation').getBoundingClientRect()};
+ result.queueMobile=bounds.body<=bounds.width&&Math.abs(bounds.width-375)<=1&&bounds.mini.width>0&&bounds.mini.right<=bounds.nav.left&&bounds.nav.right<=innerWidth&&bounds.mini.bottom<=innerHeight||bounds;
  screen.querySelectorAll('.record-tabs .key')[2].click();screen.querySelectorAll('.record-tabs')[1].firstElementChild.click();
  document.querySelector('.talk-dialog input').value='深夜试音';document.querySelector('.talk-dialog .key').click();
  result.saveNamedList=screen.querySelector('.saved-list summary').textContent.includes('深夜试音')&&audio.paused&&document.body.scrollWidth<=innerWidth;

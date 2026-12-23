@@ -1,9 +1,4 @@
 /* The assistant sits outside the scaled receiver so its text and keys keep touch size. */
-body:not(.deck-playing) .navigation{padding-right:84px!important}
-.ai-call{
-  position:fixed;z-index:51;right:max(24px,calc(50% - 520px));bottom:13px;
-  width:56px;height:46px;letter-spacing:1px;
-}
 .ai-panel:not([hidden]){
   position:fixed;z-index:180;right:0;top:0;
   width:min(100%,clamp(394px,41vw,500px));height:100vh;height:100dvh;
@@ -18,7 +13,7 @@ body:not(.deck-playing) .navigation{padding-right:84px!important}
 }
 @keyframes ai-slide{from{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){.ai-panel:not([hidden]){animation:none}}
-.ai-panel button,.ai-call{
+.ai-panel button{
   min-width:0;padding:0 8px;min-height:34px;color:#d1dfdc;font:600 13px "Segoe UI","Microsoft YaHei",sans-serif;
   border:1px solid;border-color:#807c73 #100e14 #09080a #595553;border-radius:4px;
   background:linear-gradient(#605d5c,#343337 14%,#212126 84%,#131318);
@@ -26,7 +21,7 @@ body:not(.deck-playing) .navigation{padding-right:84px!important}
   text-shadow:0 1px #000;white-space:nowrap;touch-action:manipulation;
 }
 .ai-panel button:disabled{cursor:default;opacity:.5}
-.ai-panel button:is(:active,[aria-pressed=true]),.ai-call[aria-pressed=true]{transform:translateY(2px);color:#ffb460}
+.ai-panel button:is(:active,[aria-pressed=true]){transform:translateY(2px);color:#ffb460}
 .ai-head,.ai-track,.ai-signal,.ai-keys,.ai-panel form{display:flex;align-items:center;gap:8px;min-width:0}
 .ai-head{padding:0 1px 0 6px}
 .ai-head b{color:#8aede7;font-size:16px;text-shadow:0 0 8px #28cad562}
@@ -64,14 +59,13 @@ body:not(.deck-playing) .navigation{padding-right:84px!important}
 .ai-panel form [data-ai=voice]{color:#7bdad7;min-width:42px}
 .ai-panel input{flex:1;height:42px;padding:0 10px;font-size:14px;color:#d5f7ee;caret-color:#ffa44e}
 .ai-panel input::placeholder{color:#8dabae}
-.ai-panel #ai-submit,.ai-panel [data-ai=confirm],.ai-call{
+.ai-panel #ai-submit,.ai-panel [data-ai=confirm]{
   min-width:58px;border-color:#90d1ce #143639 #0c252a #417b7e;
   color:#f0ffff;text-shadow:0 1px 2px #004e57;
   background:linear-gradient(#79d5d0,#409d9f 18%,#246e75 84%,#348a91);
   box-shadow:0 0 0 2px #080d0e,0 3px 2px #06090a,inset 2px 0 #073b484d;
 }
 @media(max-height:520px){
-  .ai-call{height:34px;bottom:8px}
   .ai-panel:not([hidden]){gap:8px;padding-block:8px max(9px,env(safe-area-inset-bottom))}
   .ai-monitor{padding:5px 10px}
   .ai-signal{margin-top:2px}

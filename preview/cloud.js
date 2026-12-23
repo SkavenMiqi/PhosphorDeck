@@ -95,22 +95,6 @@ function stopAuthPoll(){
   cloud.auth=null;
 }
 
-// Secondary-screen bottom-bar quick toggle next to the AI launcher.
-const cloudCall=make('button','cloud-call','网盘');
-cloudCall.type='button';
-cloudCall.title='百度网盘 / WebDAV 文件夹听歌';
-cloudCall.ariaLabel='打开网盘曲库';
-cloudCall.onclick=()=>{if(page==='cloud'){page='player';render()}else openCloud()};
-const aiBtn=document.querySelector('.ai-call');
-if(aiBtn)aiBtn.before(cloudCall);else bottomNavigation.after(cloudCall);
-
-function syncCloudCall(){
-  const active=page==='cloud';
-  cloudCall.dataset.latchState=String(active);
-  latch(cloudCall,active);
-  if(active)cloudCall.setAttribute('aria-current','page');else cloudCall.removeAttribute('aria-current');
-}
-
 async function ensureConfig(){
   if(!window.musicCloud)return null;
   if(!cloud.loadedConfig){
@@ -257,16 +241,16 @@ function appendCloudFolder(allTracks){
   }
 }
 
-function renderSettings(panel){
+function renderSettings(panel,keys){
   const cfg=cloud.config||{mode:'baidu',baiduRoot:'/',webdavRoot:'/',cacheMaxMb:512};
   const box=make('div','cloud-settings');
 
   const modeTabs=make('div','record-tabs cloud-mode-tabs');
-  for(const [m,label] of [['baidu','百度网盘直连'],['webdav','WebDAV / AList']]){
+  for(const [m,label] of [['baidu','百度网盘直连'],['webdav','WebDAV']]){
     const btn=receiverKey(label,()=>{cloud.draftMode=m;stopAuthPoll();cloud.error='';render()},label,cloud.draftMode===m);
     modeTabs.append(btn);
   }
-  box.append(modeTabs);
+  keys.append(modeTabs);
 
   if(cloud.draftMode==='baidu'){
     const form=make('div','cloud-form');
@@ -389,7 +373,7 @@ function fieldWrap(labelText,inputEl){
   return wrap;
 }
 
-function renderBrowser(panel){
+function renderBrowser(panel,keys){
   const dir=cloud.dir||'/';
   const parts=dir.split('/').filter(Boolean);
 
@@ -424,29 +408,25 @@ function renderBrowser(panel){
     const cov=make('img','cloud-dir-cover');cov.src=cloud.coverUrl;cov.alt='专辑封面';
     crumbBar.prepend(cov);
   }
-  panel.append(crumbBar);
-
   if(cloud.bookmarks.length){
     const bmBar=make('div','cloud-bm-bar');
-    bmBar.append(make('span','cloud-bm-label','BOOKMARKS'));
+    bmBar.ariaLabel='收藏目录';
     for(const bm of cloud.bookmarks){
       const b=receiverKey('★ '+bm.name,()=>loadCloudDir(bm.path),bm.path,bm.path===dir&&!cloud.searchResults);
       b.classList.add('cloud-bm-pill');
       bmBar.append(b);
     }
-    panel.append(bmBar);
+    crumbBar.append(bmBar);
   }
 
   // Folder action bar & filter + cloud-wide search
   const activeTracks=cloud.searchResults!==null?cloud.searchResults:cloud.tracks;
   const q=cloud.filter.trim().toLowerCase();
-  const visibleFolders=cloud.searchResults!==null?[]:(q?cloud.folders.filter(f=>f.name.toLowerCase().includes(q)):cloud.folders);
   const visibleTracks=q?activeTracks.filter(t=>(t.title+' '+t.artist+' '+t.filename).toLowerCase().includes(q)):activeTracks;
 
-  const toolbar=make('div','cloud-toolbar');
-  const playAll=receiverKey(`▶ 整夹播放 (${visibleTracks.length})`,()=>playCloudFolder(visibleTracks),'按当前列表顺序播放全部音频');
+  const playAll=receiverKey('整夹播放',()=>playCloudFolder(visibleTracks),'按当前列表顺序播放全部音频');
   playAll.disabled=!visibleTracks.length;
-  const addAll=receiverKey('＋ 整夹加入队列',()=>appendCloudFolder(visibleTracks),'把当前列表音频加入播放队列');
+  const addAll=receiverKey('整夹入队',()=>appendCloudFolder(visibleTracks),'把当前列表音频加入播放队列');
   addAll.disabled=!visibleTracks.length;
   const searchForm=make('form','cloud-remote-search');
   const remoteInput=make('input','cloud-filter');
@@ -457,8 +437,9 @@ function renderBrowser(panel){
   if(cloud.searchResults!==null){
     searchForm.append(receiverKey('返回目录',()=>{cloud.searchResults=null;cloud.searchQuery='';render()},'清除搜索结果回到当前目录'));
   }
-  toolbar.append(playAll,addAll,searchForm);
-  panel.append(toolbar);
+  keys.append(playAll,addAll);
+  crumbBar.append(searchForm);
+  panel.append(crumbBar);
 
   const listsHost=make('div','cloud-lists');
   panel.append(listsHost);
@@ -481,20 +462,20 @@ function renderCloudLists(host){
   }
 
   if(visibleFolders.length){
-    const fHead=make('div','cloud-section-label',`FOLDERS / 文件夹 (${visibleFolders.length})`);
     const fGrid=make('div','cloud-folders');
+    fGrid.ariaLabel='文件夹 '+visibleFolders.length;
     for(const folder of visibleFolders){
       const btn=receiverKey('',()=>loadCloudDir(folder.path),'进入文件夹 '+folder.name);
       btn.classList.add('cloud-folder-item');
       btn.append(make('span','cloud-folder-icon','DIR'),make('b','',folder.name),make('em','','OPEN ▸'));
       fGrid.append(btn);
     }
-    host.append(fHead,fGrid);
+    host.append(fGrid);
   }
 
   if(visibleTracks.length){
-    const tHead=make('div','cloud-section-label',`AUDIO TRACKS / 音频文件 (${visibleTracks.length})`);
     const list=make('div','record-list cloud-tracks');
+    list.ariaLabel='音频文件 '+visibleTracks.length;
     visibleTracks.forEach((song,idx)=>{
       const active=song.path===playback.current;
       const row=make('div','record-row cloud-track-row');
@@ -515,12 +496,12 @@ function renderCloudLists(host){
       row.append(insert,append);
       list.append(row);
     });
-    host.append(tHead,list);
+    host.append(list);
   }
 
   if(!visibleFolders.length&&!visibleTracks.length){
-    const empty=make('div','cloud-empty',q?'当前文件夹没有匹配的项目。':'该文件夹内暂无子文件夹或支持的音频文件（MP3 / FLAC / WAV / M4A / OGG / APE 等）。');
-    empty.dataset.code=q?'NO MATCH':'EMPTY DIR';
+    const empty=make('div','cloud-empty st-empty',q||isSearch?'未找到匹配的项目。':'该文件夹内暂无子文件夹或支持的音频文件（MP3 / FLAC / WAV / M4A / OGG / APE 等）。');
+    empty.dataset.code=q||isSearch?'NO MATCH':'EMPTY DIR';
     host.append(empty);
   }
 }
@@ -530,14 +511,15 @@ function renderCloudPage(){
   const panel=make('section','eq-panel cloud-panel');
 
   const head=make('div','eq-head');
-  head.append(make('span','','CLOUD DRIVE / 百度网盘曲库'));
+  head.append(make('span','','CLOUD DRIVE / 网盘曲库'));
+  const settings=cloud.showSettings||!cloud.connected;
   const headActions=make('div','cloud-head-actions');
-  const setBtn=receiverKey(cloud.showSettings?'收起设置':'连接设置',()=>{cloud.showSettings=!cloud.showSettings;render()},'展开或收起网盘连接设置',cloud.showSettings);
+  const setBtn=receiverKey(settings&&cloud.connected?'返回目录':'连接设置',()=>{cloud.showSettings=!cloud.showSettings;render()},'展开或收起网盘连接设置',settings);
+  setBtn.disabled=!cloud.connected;
   const refBtn=receiverKey(cloud.loading?'读取中…':'刷新目录',()=>loadCloudDir(cloud.dir),'重新读取当前网盘文件夹');
   refBtn.disabled=cloud.loading||!cloud.connected;
   headActions.append(setBtn,refBtn);
-  head.append(headActions);
-  panel.append(head);
+  panel.append(head,headActions);
 
   // Connection & cache VFD telemetry strip
   const cfg=cloud.config;
@@ -578,15 +560,29 @@ function renderCloudPage(){
     cloud.notice='已清空网盘音频缓存';render();
   },'清空本地网盘音频缓存');
   clearBtn.disabled=!cfg||!(cfg.cacheCount>0);
-  cacheBox.append(modeGroup,cacheText,clearBtn);
+  headActions.append(modeGroup,clearBtn);
+  cacheBox.append(cacheText);
   telemetry.append(infoText,cacheBox);
-  panel.append(telemetry);
-
-  if(cloud.error)panel.append(make('div','cloud-banner error',cloud.error));
-  else if(cloud.notice)panel.append(make('div','cloud-banner ok',cloud.notice));
-
-  if(cloud.showSettings||!cloud.connected)renderSettings(panel);
-  if(cloud.connected)renderBrowser(panel);
+  if(settings){
+    panel.append(telemetry);
+    renderSettings(panel,headActions);
+  }else{
+    const count=make('small','cloud-count',cloud.searchResults!==null?
+      `搜索 · ${cloud.searchResults.length} 首`:`${cloud.folders.length} 目录 · ${cloud.tracks.length} 首`);
+    count.title=accountText+' · '+cacheText.textContent;
+    head.append(count);
+    if(cloud.notice&&!cloud.error){
+      const message=make('span','cloud-notice',cloud.notice);
+      message.title=cloud.notice;message.setAttribute('role','status');
+      head.insertBefore(message,count);
+    }
+    renderBrowser(panel,headActions);
+  }
+  if(cloud.error||(settings&&cloud.notice)){
+    const banner=make('div','cloud-banner '+(cloud.error?'error':'ok'),cloud.error||cloud.notice);
+    banner.setAttribute('role','status');
+    panel.querySelector('.cloud-settings,.cloud-lists').before(banner);
+  }
 
   screen.append(panel);
 }
@@ -595,17 +591,13 @@ const beforeCloudRender=render;
 render=function(){
   if(page==='cloud'){
     document.body.classList.remove('deck-playing');
-    const deckEl=document.getElementById('deck-view');if(deckEl)deckEl.hidden=true;
-    renderCloudPage();
-    if(typeof renderPlayback==='function')renderPlayback();
+    window.syncReceiverDeck();
+    renderWithBrowsePosition(renderCloudPage);
     if(typeof updateBottomNavigation==='function')updateBottomNavigation();
     if(typeof syncAllButtons==='function')syncAllButtons();
-    syncCloudCall();
     return;
   }
-  const result=beforeCloudRender();
-  syncCloudCall();
-  return result;
+  return beforeCloudRender();
 };
 
 window.cloudTray={
@@ -622,5 +614,4 @@ window.cloudTray={
   fmtBytes,
 };
 if(window.musicCloud)ensureConfig().then(()=>window.onCloudTrayUpdate?.()).catch(()=>{});
-syncCloudCall();
 })();

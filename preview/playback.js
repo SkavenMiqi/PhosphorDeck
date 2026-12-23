@@ -314,26 +314,27 @@ setInterval(()=>{if(playing)saveSession()},5000);
 const renderReceiver=render;
 const browsePositions=new Map();
 let lastPage='';
-render=function(){
+function renderWithBrowsePosition(paint){
  const key=page==='playlist'?`playlist:${queueTab}`:page==='tracks'?`tracks:${archive.filter}`:page==='albums'?`albums:${shelfMode}`:page;
  const editing=lastPage===key&&document.activeElement===screen.querySelector('.search')?document.activeElement:null;
  const caret=editing?.selectionStart,end=editing?.selectionEnd;
  if(lastPage.startsWith('albums:'))coverObserver.disconnect();
  if(lastPage.startsWith('albums:')||lastPage.startsWith('tracks:')||lastPage.startsWith('playlist:')){
-  const position={scroll:window.scrollY};
+  const position={scroll:screen.parentElement.scrollTop};
   if(lastPage==='playlist:saved'){
    position.open=new Set([...screen.querySelectorAll('details.disk-album[open]')].map(el=>el.querySelector('summary').textContent));
   }
   browsePositions.set(lastPage,position);
  }
- renderReceiver();renderPlayback();
+ paint();renderPlayback();
  const saved=browsePositions.get(key);
  if(saved){
   const search=screen.querySelector('.search');
   if(editing&&search){search.focus({preventScroll:true});search.setSelectionRange(caret,end)}
   if(saved.open?.size)for(const el of screen.querySelectorAll('details.disk-album'))if(saved.open.has(el.querySelector('summary').textContent)){el.open=true;el.dispatchEvent(new Event('toggle'))}
-  window.scrollTo(0,saved.scroll);
- }else if(key!==lastPage)window.scrollTo(0,0);
+  screen.parentElement.scrollTop=saved.scroll;
+ }else if(key!==lastPage)screen.parentElement.scrollTop=0;
  lastPage=key;
-};
+}
+render=function(){renderWithBrowsePosition(renderReceiver)};
 const sessionReady=restoreSession();

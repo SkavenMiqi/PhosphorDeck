@@ -129,9 +129,9 @@ module.exports=async function verifyControls(contents,root){
  result.deckRepeat=await run(`repeat&&document.querySelector('[data-a=repeat]').ariaPressed==='true'&&document.querySelector('.bt-loop').classList.contains('on')`);
  await click('[data-a=repeat]');
  await click('[data-a=eq]');
- result.deckEqualizer=await run(`page==='eq'&&document.querySelector('#deck-view').hidden&&document.querySelectorAll('#deck-view [aria-pressed=true]').length===0&&document.querySelectorAll('.eq-band').length===10`);
+ result.deckEqualizer=await run(`page==='eq'&&!document.querySelector('#deck-view').hidden&&document.querySelector('.bt-body').inert&&document.querySelectorAll('.bt-body [aria-pressed=true],.bt-bank [aria-pressed=true]').length===0&&document.querySelector('.station-modes [data-page=eq]').ariaPressed==='true'&&document.querySelectorAll('.eq-band').length===10`);
  await click('.navigation .key:last-child');
- result.deckReturn=await run(`page==='player'&&!document.querySelector('#deck-view').hidden&&!repeat&&document.querySelector('.bt-door').ariaPressed==='false'`);
+ result.deckReturn=await run(`page==='player'&&!document.querySelector('.bt-body').inert&&document.querySelector('main').hidden&&!repeat&&document.querySelector('.bt-door').ariaPressed==='false'`);
  await run(`toggle()`);await run('setReceiverSleep(.003)');await wait(460);
  result.sleepPause=await run(`!playing&&audio.paused&&receiverSleepUntil===0&&document.querySelector('.receiver-sleep').ariaPressed==='false'&&seconds>2`);
  await run('setReceiverSleep(1)');
@@ -144,6 +144,76 @@ module.exports=async function verifyControls(contents,root){
   host.setContentSize(width,width===800?390:666);await run('render()');await wait(70);
   result['controlsWidth'+width]=await run(`document.body.scrollWidth<=innerWidth&&[...document.querySelectorAll('#deck-view button:not(:disabled)')].every(key=>{const r=key.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})&&document.querySelectorAll('#deck-view [data-a=track]').length===12&&document.querySelector('.bt-door').offsetWidth>0`);
   const image=await contents.capturePage();if(!image.isEmpty())await fs.writeFile(path.join(root,'../controls-'+width+'.png'),image.resize({width}).toPNG());
+  result['libraryAlignment'+width]=await run(`(()=>{
+   // Previous playlist checks leave multi-select on and album details open.
+   const saved={...archive},shelf=shelves.get(shelfMode);
+   function measure(destination){
+    page=destination;render();
+    const areas=screen.querySelectorAll(':scope>.title,:scope>.library-actions button,:scope>.record-tabs button,:scope>.search,.record-list>.record-row:first-child,.disk-albums>.shelf-group:first-child');
+    const origin=screen.getBoundingClientRect();
+    return [...areas].map(el=>{const r=el.getBoundingClientRect();return [r.left-origin.left,r.top-origin.top,r.width,r.height]});
+   }
+   try{
+    Object.assign(archive,{filter:'all',query:'',selection:null});
+    shelves.set(shelfMode,{...shelf,query:'',expanded:new Map()});
+    const tracks=measure('tracks'),albums=measure('albums');
+    return tracks.length===11&&albums.length===11&&tracks.every((box,i)=>box.every((n,j)=>Math.abs(n-albums[i][j])<0.1))
+     &&tracks.slice(1,9).every(box=>Math.abs(box[2]-tracks[1][2])<0.1&&Math.abs(box[3]-tracks[1][3])<0.1)||{tracks,albums};
+   }finally{Object.assign(archive,saved);shelves.set(shelfMode,shelf);page='player';render()}
+  })()`);
+  result['stationFrame'+width]=await run(`(()=>{
+   const door=document.querySelector('.bt-door'),dock=document.querySelector('.deck-dock'),panel=document.querySelector('.station-window');
+   const top=door.getBoundingClientRect().top,bottom=dock.getBoundingClientRect().bottom;
+   const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+   try{
+    return ['tracks','albums','playlist','eq','dsp','info','output','scan','cloud','ai'].every(destination=>{
+     page=destination;render();
+     const content=panel.getBoundingClientRect(),home=rect('.navigation .key:last-child');
+     return content.width>0&&home.width>0&&rect('main>.top').height===0&&panel.scrollWidth<=panel.clientWidth+1&&
+      Math.abs(rect('.bt-door').top-top)<1&&Math.abs(rect('.deck-dock').bottom-bottom)<1&&
+      content.top>=rect('.bt-door').bottom-1&&content.bottom<=home.top+1&&home.bottom<=rect('.deck-dock').top&&
+      document.querySelector('.bt-body').inert&&!document.querySelector('.bt-body [aria-pressed=true],.bt-bank [aria-pressed=true]');
+    });
+   }finally{page='player';render()}
+  })()`);
+  result['stationAlignment'+width]=await run(`(()=>{
+   const oldTab=queueTab,cloud=window.cloudTray.state;
+   const original=Object.fromEntries(['config','showSettings','notice','error','loading','searchResults','filter','folders','tracks'].map(k=>[k,cloud[k]]));
+   const box=selector=>{
+    const el=screen.querySelector(selector);
+    if(!el)throw new Error('Missing '+page+' '+selector);
+    const r=el.getBoundingClientRect(),origin=screen.getBoundingClientRect();
+    return [r.x-origin.x,r.y-origin.y-(el.ariaPressed==='true'?2*origin.width/screen.offsetWidth:0),r.width,r.height];
+   };
+   const matches=(selector,reference)=>box(selector).every((n,i)=>Math.abs(n-reference[i])<0.2);
+   try{
+    page='albums';render();
+    const head=box('.title'),key=box('.library-actions button'),line=box('.search');
+    const first=[...line];first[1]+=43*screen.getBoundingClientRect().width/screen.offsetWidth;
+    first[3]=58*screen.getBoundingClientRect().width/screen.offsetWidth;
+    const controls={tracks:'.library-actions button',playlist:'.queue-bank button',cloud:'.cloud-head-actions button',
+      output:'.eq-panel>.key',dsp:'.eq-actions button',scan:'.library-actions button'};
+    Object.assign(cloud,{config:{connected:false},showSettings:true,notice:'',error:'',loading:false});
+    for(const destination of ['tracks','playlist','cloud','output','info','eq','dsp','scan','ai']){
+     page=destination;queueTab='queue';render();
+     if(!matches('.title,.eq-head',head))return destination+' heading';
+     if(controls[page]&&!matches(controls[page],key))return {destination,key,actual:box(controls[page])};
+     if(page==='cloud'&&!matches('.cloud-telemetry',line))return 'cloud status';
+     if(page==='playlist'){
+      for(const tab of ['queue','album','saved']){
+       queueTab=tab;render();
+       if(!matches('.queue-status',line))return tab+' status';
+       if(screen.querySelector('.record-row')&&!matches('.record-row',first))return tab+' rows';
+      }
+     }
+    }
+    Object.assign(cloud,{config:{connected:true,mode:'webdav'},showSettings:false,searchResults:null,filter:'',folders:[],
+      tracks:[{path:'test-track',title:'测试曲目',artist:'测试歌手'}]});
+    page='cloud';render();
+    return matches('.cloud-crumbs',line)&&matches('.cloud-tracks .record-row',first);
+   }catch(error){return error.message}
+   finally{Object.assign(cloud,original);queueTab=oldTab;page='player';render()}
+  })()`);
  }
  if(process.argv.includes('--verify-wasapi')){
   await run(`switchNativeMode()`);await run('toggle()');await wait(450);await run('pollNative()');await run('pauseReceiver()');

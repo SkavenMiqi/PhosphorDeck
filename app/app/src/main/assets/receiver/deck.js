@@ -4,6 +4,27 @@ const view=document.getElementById('deck-view');
 const root=document.getElementById('receiver-deck');
 const find=s=>root.querySelector(s);
 const unit=find('.bt-unit');
+// The changer, chassis, key strip and transport remain mounted on every page.
+// Keep the existing page renderer outside #receiver-deck's button styles.
+const station=document.querySelector('main'),faceplate=find('.bt-body'),bank=find('.bt-bank');
+view.append(station);
+const viewport=document.createElement('div');
+viewport.className='station-window';
+screen.before(viewport);
+viewport.append(screen);
+const modes=document.createElement('div');
+modes.className='station-modes';
+for(const [id,caption,title] of [['eq','EQ','均衡器'],['dsp','DSP','音频处理'],['scan','SCAN','扫描管理']]){
+  const button=document.createElement('button');
+  button.dataset.page=id;button.textContent=caption;button.title=title;
+  button.onclick=()=>go(id);
+  modes.append(button);
+}
+viewport.after(modes);
+const signature=document.createElement('div');
+signature.className='station-signature';
+signature.textContent='Black Titanium';
+modes.after(signature);
 const all=s=>[...root.querySelectorAll(s)];
 const two=n=>String(n).padStart(2,'0');
 const svgNS='http://www.w3.org/2000/svg';
@@ -127,6 +148,12 @@ let messageTimer,previousTick='',dragging=false;
 function fit(){
   const scale=Math.min(innerWidth/view.offsetWidth,innerHeight/view.offsetHeight);
   if(!view.hidden&&scale>0)view.style.setProperty('--deck-scale',scale);
+  const top=unit.offsetTop+faceplate.offsetTop;
+  station.style.top=top+'px';
+  station.style.left=(unit.offsetLeft+faceplate.offsetLeft)+'px';
+  station.style.width=faceplate.offsetWidth+'px';
+  station.style.height=(bank.offsetTop+bank.offsetHeight-faceplate.offsetTop)+'px';
+  station.style.setProperty('--bank-height',bank.offsetHeight+'px');
 }
 window.addEventListener('resize',fit);
 new ResizeObserver(fit).observe(view);
@@ -354,6 +381,7 @@ function setTraySource(source){
   listAlbums();
 }
 function tray(open){
+  if(open&&page!=='player')go('player');
   trays.hidden=!open;
   unit.classList.toggle('bt-open',open);
   find('.bt-select-label').textContent=open?'收起碟仓':'选择专辑';
@@ -457,6 +485,7 @@ function drawTime(){
   progress.style.setProperty('--played',(playbackDuration?Math.min(100,position/playbackDuration*100):0)+'%');
   view.querySelector('.deck-position').textContent=time(position);
   view.querySelector('.deck-duration').textContent=playbackDuration?time(playbackDuration):'--:--';
+  if(page!=='player')return;
   const reading=receiverTime();
   renderDigits(find('.bt-digits'),clock?stamp.slice(0,5):dragging?time(position):reading.text);
   find('.bt-read span').textContent=clock?'CLOCK':!current()&&!objectUrl&&!nativePath?'DEMO':({elapsed:'TIME',remaining:'LEFT',total:'TOTAL',album:'DISC'})[receiverTimeMode];
@@ -485,11 +514,12 @@ function drawBands(now){
 let lastBands=0;
 function animateDeck(now){
   if(!view.hidden&&!document.hidden){
-    if(trays.hidden&&now-lastBands>(reduced.matches?300:60)){lastBands=now;drawBands(now)}
+    if(page==='player'&&trays.hidden&&now-lastBands>(reduced.matches?300:60)){lastBands=now;drawBands(now)}
     const tick=[Math.floor(now/500),Math.floor(seconds*5),playbackDuration,playing,volume,muted,repeat,shuffle,receiverSleepUntil,segmentA,receiverTimeMode].join('|');
     if(tick!==previousTick){
       previousTick=tick;drawTime();
-      if(key('play').ariaPressed!==String(playing))showLamps();
+      if(page==='player'&&key('play').ariaPressed!==String(playing))showLamps();
+      else if(page!=='player')updateBus();
       if(key('mute').ariaPressed!==String(muted)||(!muted&&key('mute').textContent!=='VOL '+two(volume)))drawVolume();
       if(func&&(trackKeys[9].ariaPressed!==String(receiverSleepUntil>0)||trackKeys[4].ariaPressed!==String(segmentA!==null)))quickKeys();
     }
@@ -498,18 +528,30 @@ function animateDeck(now){
 }
 function syncDeck(){
   const visible=page==='player';
-  view.hidden=!visible;
+  view.hidden=false;
+  station.hidden=visible;
+  faceplate.inert=bank.inert=!visible;
   document.body.classList.toggle('deck-playing',visible);
+  for(const button of [...modes.children,...view.querySelectorAll('.deck-dock [data-a]')]){
+    const target=button.dataset.page||button.dataset.a;
+    if(['range','mute','ai'].includes(target))continue;
+    const selected=page===target||(target==='albums'&&page==='album')||(target==='queue'&&page==='playlist');
+    latch(button,selected);
+    if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+  }
   if(!visible){
     clearLamp();
     func=false;clock=false;
     if(!trays.hidden)tray(false);
-    view.querySelectorAll('button[aria-pressed=true]').forEach(button=>latch(button,false));
+    unit.querySelectorAll('.bt-body button[aria-pressed=true],.bt-bank button[aria-pressed=true]').forEach(button=>latch(button,false));
+    key('range').hidden=true;
+    fit();updateBus();drawVolume();drawTime();
     return;
   }
   fit();refreshAlbum();quickKeys();showLamps();drawVolume();drawTime();showTitle();
   if(!trays.hidden)listAlbums();
 }
+window.syncReceiverDeck=syncDeck;
 function go(destination){page=destination;render()}
 function presetAction(name){
   const button=[...document.querySelectorAll('.preset .key')].find(btn=>btn.querySelector('.cap-primary')?.textContent===name);
@@ -558,10 +600,10 @@ const deckControls=window.deckControls=Object.freeze({
     if(!Number.isInteger(level)||level<0||level>3)throw new Error('BBE 档位无效');
     bbe=level;
     window.applyBbeAudio?.(bbe);
-    showLamps();
+    if(page==='player')showLamps();
     showTitle('BBE · '+(bbe?'第 '+bbe+' 档 · 真实音频处理':'关闭（直通）'));
   },
-  setClock(enabled){clock=!!enabled;latch(key('time'),clock);drawTime()},
+  setClock(enabled){clock=!!enabled;latch(key('time'),page==='player'&&clock);drawTime()},
   setSpectrum(mode){
     if(![0,1,2].includes(mode))throw new Error('频谱模式无效');
     displayMode=mode;showTitle(['SPECTRUM','PEAK','BARS'][displayMode]);
@@ -633,6 +675,7 @@ const actions={
   range(){offset=offset+12>=tracks.length?0:offset+12;quickKeys()},
   albums(){go('albums')},tracks(){go('tracks')},queue:openQueue,
   cloud(){
+    if(page!=='player'&&window.openCloud)return window.openCloud();
     if(window.cloudTray?.state?.connected){
       traySource='cloud';try{localStorage.setItem('bt-tray-source','cloud')}catch{}
       tray(true);
@@ -642,6 +685,7 @@ const actions={
   output(){go('output')},info(){go('info')},ai(){window.receiverPanel.toggle()}
 };
 view.addEventListener('click',async event=>{
+  if(station.contains(event.target))return;
   const button=event.target.closest('button');
   if(!button||button.disabled)return;
   const name=button.dataset.a;
@@ -649,6 +693,7 @@ view.addEventListener('click',async event=>{
   try{await actions[name]?.(button)}catch(error){receiverNotice(error.message)}
 });
 view.addEventListener('keydown',event=>{
+  if(station.contains(event.target))return;
   if(event.key==='Escape'){
     if(!trays.hidden)tray(false);
     else if(func){actions.func();key('func').focus()}

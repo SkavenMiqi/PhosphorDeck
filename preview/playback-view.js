@@ -72,11 +72,12 @@ function selectionControls(tracks){
 function trackArchive(){
  const heading=textNode('div','','title orange');
  const select=receiverKey(archive.selection?'完成':'多选',()=>{archive.selection=archive.selection?null:new Set();render()},'多选曲目',!!archive.selection);
- heading.append(textNode('span','TRACK / 曲目'),select,receiverKey('LIST · '+playback.ids.length,openQueue,'查看播放队列'));
+ heading.append(textNode('span','TRACK / 曲目'),receiverKey('LIST · '+playback.ids.length,openQueue,'查看播放队列'));
  const tabs=textNode('div','','record-tabs');
  for(const [key,title] of [['all','全部'],['favorites','收藏'],['recent','最近播放'],['added','最近添加']]){
   tabs.append(receiverKey(title,()=>{archive.filter=key;archive.limit=100;render()},title,archive.filter===key));
  }
+ tabs.append(select);
  const search=document.createElement('input');search.type='search';search.className='search';search.placeholder=search.ariaLabel='曲名 / 歌手 / 专辑 / 拼音或首字母';search.value=archive.query;
  const list=textNode('div','','record-list');screen.append(heading,libraryActions(),tabs,search,list);
  function populate(){
@@ -100,17 +101,25 @@ function queueView(){
  const tabs=textNode('div','','record-tabs');
  for(const [key,title] of [['queue','播放队列'],['album','当前专辑'],['saved','我的歌单']])tabs.append(receiverKey(title,()=>{queueTab=key;playlistNotice='';render()},title,queueTab===key));
  const add=receiverKey('选歌',()=>{page='tracks';render()});tabs.append(add);
- screen.append(heading,tabs);
- if(queueTab==='saved'){savedListsView();return}
+ const bar=textNode('div','','queue-bank');
+ bar.append(tabs);
+ const status=textNode('div','','queue-status');
+ screen.append(heading,bar,status);
+ if(queueTab==='saved'){
+  status.textContent=playlistNotice||`已保存 ${savedPlaylists.length} 个歌单`;
+  savedListsView(bar);return
+ }
  if(isQueue){
   const line=textNode('div','','queue-strip');
   const clear=receiverKey('清除待播',()=>{editQueue(playback.ids.slice(0,current+1));render()});
   clear.disabled=current===playback.ids.length-1;
-  line.append(textNode('span',`待播 ${playback.ids.length-current-1} 首 · ${repeat?'单曲循环':shuffle?'随机播放':'顺序播放'}`),clear);screen.append(line);
+  status.textContent=`待播 ${playback.ids.length-current-1} 首 · ${repeat?'单曲循环':shuffle?'随机播放':'顺序播放'}`;
+  line.append(clear);bar.append(line);
  }
  const songs=isQueue?playback.ids.map(id=>songsById.get(id)).filter(Boolean):currentAlbumTracks();
- if(!songs.length)screen.append(textNode('p',isQueue?'队列为空，点「选歌」添加曲目。':'选择曲目后可查看整张专辑的曲序。','eq-status'));
+ if(!isQueue)status.textContent=[songs[0]?.album||'当前专辑',songs.length+' 首'].join(' · ');
  const rows=textNode('div','','record-list');screen.append(rows);
+ if(!songs.length)rows.append(textNode('p',isQueue?'队列为空，点「选歌」添加曲目。':'选择曲目后可查看整张专辑的曲序。','eq-status'));
  function appendPage(offset){
   const last=Math.min(songs.length,listLimits[queueTab]);
   for(let i=offset;i<last;i++)rows.append(trackRow(songs[i],i,queueTab));

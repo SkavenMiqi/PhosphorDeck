@@ -1,27 +1,5 @@
 /* Cloud drive browser & Baidu Netdisk / WebDAV settings in Black Titanium machined style. */
-body:not(.deck-playing) .navigation{padding-right:154px!important}
-.cloud-call{
-  position:fixed;z-index:51;right:max(88px,calc(50% - 456px));bottom:13px;
-  width:60px;height:46px;padding:10px 6px 0;letter-spacing:.08em;
-  color:#d1dfdc;font:600 13px "Segoe UI","Microsoft YaHei",sans-serif;
-  border:1px solid;border-color:#807c73 #100e14 #09080a #595553;border-radius:4px;
-  background:linear-gradient(#605d5c,#343337 14%,#212126 84%,#131318);
-  box-shadow:0 2px 1px #040407,0 0 0 2px #0c0c10,inset 1px 0 #d0b59b12;
-  text-shadow:0 1px #000;white-space:nowrap;touch-action:manipulation;
-}
-.cloud-call::before{
-  content:'';position:absolute;top:5px;left:50%;width:14px;height:3px;margin-left:-7px;border-radius:1px;
-  background:#2a1714;box-shadow:0 0 0 1px #000,0 1px #ffffff12;transition:background .12s,box-shadow .12s;
-}
-.cloud-call[aria-pressed=true]{
-  transform:translateY(2px);color:#f2ffff!important;
-  background:linear-gradient(#256065,#429696 22%,#307679 90%,#27545a)!important;
-  box-shadow:0 0 0 2px #131616,inset 0 4px 5px #0b2427,inset 0 -2px #77c7c2!important;
-}
-.cloud-call[aria-pressed=true]::before{
-  background:linear-gradient(#e4ffff,#6fe6f0);box-shadow:0 0 0 1px #000,0 0 5px #5fe7ff,0 0 10px #43d9ff66;
-}
-body.deck-playing .cloud-call{display:none}
+
 .deck-dock [data-a=cloud]{color:#8fe8ff}
 
 .cloud-panel{padding-bottom:72px!important}
@@ -168,8 +146,4 @@ body.deck-playing .cloud-call{display:none}
 @media(max-width:680px){
   .cloud-grid-2,.cloud-grid-3{grid-template-columns:1fr}
   .cloud-folders{grid-template-columns:1fr}
-}
-@media(max-height:520px) and (orientation:landscape){
-  .cloud-call{height:34px;bottom:8px;padding-top:9px;font-size:11px;right:max(82px,calc(50% - 456px))}
-  .cloud-call::before{top:4px}
 }

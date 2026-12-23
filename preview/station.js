@@ -31,7 +31,7 @@ function lampState(){
   if(page==='info')return playing?'live':'off';
   if(page==='scan')return state.scanning?'live':'off';
   if(page==='playlist')return playing?'live':state.queueCount?'on':'off';
-  if(page==='cloud')return window.cloudState?.loading?'live':window.cloudState?.connected?'on':'off';
+  if(page==='cloud')return window.cloudTray?.state.loading?'live':window.cloudTray?.state.connected?'on':'off';
   if(['albums','album','tracks'].includes(page))return state.trackCount?'on':'off';
   return 'off';
 }
@@ -45,7 +45,7 @@ function dressPanel(panel,index){
   const plate=plates[page];
   if(index===0&&plate){
     const code=make('em','st-code');code.append(make('b','',plate[0]),make('span','',plate[1]));code.setAttribute('aria-hidden','true');
-    const key=head.querySelector('.cloud-head-actions,.key');key?head.insertBefore(code,key):head.append(code);
+    const key=head.querySelector('.key,.cloud-count');key?head.insertBefore(code,key):head.append(code);
   }
 }
 function refreshLamps(){
@@ -80,9 +80,10 @@ function drawCurve(){
   }
   const box=bank.getBoundingClientRect();if(!box.width)return;
   const first=inputs[0].getBoundingClientRect();
-  const thumb=12,top=first.top-box.top+thumb/2,travel=first.height-thumb;
+  const zoom=box.width/bank.offsetWidth;
+  const thumb=12*zoom,top=first.top-box.top+thumb/2,travel=first.height-thumb;
   svg.setAttribute('viewBox',`0 0 ${box.width.toFixed(0)} ${box.height.toFixed(0)}`);
-  bank.style.setProperty('--st-top',top+'px');bank.style.setProperty('--st-travel',travel+'px');
+  bank.style.setProperty('--st-top',top/zoom+'px');bank.style.setProperty('--st-travel',travel/zoom+'px');
   const y=gain=>top+(12-Math.max(-12,Math.min(12,gain)))/24*travel;
   const points=inputs.map(input=>{const r=input.getBoundingClientRect();return [r.left-box.left+r.width/2,y(Number(input.value))]});
   const zero=y(0),left=points[0][0],right=points[points.length-1][0];
@@ -363,7 +364,8 @@ function dressEmpty(){
     if(next&&!next.classList.contains('st-screw')&&next.children.length>0)return;
     if(parent.querySelector('button.track,.playlist-row,.album,.shelf-row'))return;
     note.classList.add('st-empty');
-    note.dataset.code=/没有匹配/.test(note.textContent)?'NO MATCH':page==='playlist'?'NO QUEUE':page==='albums'||page==='album'?'NO DISC':'NO TRACK';
+    const emptyQueue={saved:'NO PLAYLIST',album:'NO DISC',queue:'NO QUEUE'};
+    note.dataset.code=/没有匹配/.test(note.textContent)?'NO MATCH':page==='playlist'?emptyQueue[queueTab]:page==='albums'||page==='album'?'NO DISC':'NO TRACK';
   });
 }
 
