@@ -2,8 +2,9 @@
 
 # PhosphorDeck · 斯卡文爱听歌
 
-**上世纪末车机高密度机械拟物风 · 本地无损 & 百度网盘母带播放器（Desktop + Android）**
+**上世纪末车机高密度机械拟物风 · 本地无损 & 百度网盘母带播放器（Desktop + Android · v0.4.1）**
 
+[![Version](https://img.shields.io/badge/Release-v0.4.1-ff6500?style=for-the-badge)](https://github.com/SkavenMiqi/PhosphorDeck/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-ffb35c?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-4fd9ff?style=for-the-badge)](#快速开始)
 [![Android APK](https://img.shields.io/badge/Download-Android%20APK-2bb336?style=for-the-badge)](https://github.com/SkavenMiqi/PhosphorDeck/releases/latest)
@@ -20,8 +21,8 @@
 
 ## 核心特性
 
-### 1. 真实机械拟物交互
-- **高密度复古车机面板**：致敬 90 年代末 Alpine / Clarion 旗舰车机，完整保留拉丝钛金属面板、沉头螺丝、倒角边框、橙 / 青绿 / 冰蓝 / 红绿 VFD 荧光管高对比视觉语言。
+### 1. 一体化横屏车机机身与真实机械交互（v0.4.1 全新统一）
+- **全页面统一实体机箱**：曲库、均衡器、DSP、音频输出、网盘与 AI 控制台全部收进同一套拉丝黑钛车机机身——顶部 `In-Dash CD Changer` 碟仓门、`AI 提示` 总线表、`EQ / DSP / SCAN` 与 `车机播放` 实体按键排、底栏进度条与音量控制常驻不割裂。
 - **严格机械按键状态**：所有切换型开关、页面切换键、EQ 预设与自锁按键均具备持续按下 / 弹起机械行程与真实状态指示灯（与 `aria-pressed` 严格同步），一次性动作键仅提供瞬时按压反馈。
 - **手机端默认全面屏横屏**：安卓端原生锁定感应横屏（`sensorLandscape`）+ 沉浸式全面屏，拿在手里就是一台随身黑钛车机。
 
